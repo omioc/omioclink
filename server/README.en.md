@@ -32,8 +32,8 @@ curl -fsSL https://raw.githubusercontent.com/omioc/omioclink/main/deploy/install
 
 Download the image package:
 
-[x86 architecture](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.10-amd64.tar) | 
-[arm architecture](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.10-arm64.tar)
+[x86 architecture](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.11-amd64.tar) | 
+[arm architecture](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.11-arm64.tar)
 
 ```bash
 # 1. Upload the image package to the server and import it with docker load -i <image-name>.tar
