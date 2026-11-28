@@ -31,8 +31,8 @@ curl -fsSL https://raw.githubusercontent.com/omioc/omioclink/main/deploy/install
 
 イメージパッケージをダウンロード：
 
-[x86 アーキテクチャ](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.9-amd64.tar) | 
-[arm アーキテクチャ](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.9-arm64.tar)
+[x86 アーキテクチャ](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.10-amd64.tar) | 
+[arm アーキテクチャ](https://github.com/omioc/omioclink/releases/latest/download/omioclink-server-1.0.10-arm64.tar)
 
 ```bash
 # 1. イメージパッケージをサーバーにアップロードし、docker load -i <image-name>.tar でインポートします

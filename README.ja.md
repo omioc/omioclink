@@ -14,9 +14,9 @@
 
 
 <p align="center">
-  <a href="https://github.com/omioc/omioclink/releases/latest/download/omioclink-client-win-x64-1.0.9.zip">Windows ポータブル版をダウンロード</a>
+  <a href="https://github.com/omioc/omioclink/releases/latest/download/omioclink-client-win-x64-1.0.10.zip">Windows ポータブル版をダウンロード</a>
   &nbsp;|&nbsp;
-  <a href="https://github.com/omioc/omioclink/releases/latest/download/omioclink-client-android-1.0.9-arm64-v8a.apk">Android APK をダウンロード</a>
+  <a href="https://github.com/omioc/omioclink/releases/latest/download/omioclink-client-android-1.0.10-arm64-v8a.apk">Android APK をダウンロード</a>
   &nbsp;|&nbsp;
   <a href="https://hub.docker.com/r/omioc/omioclink">サーバーイメージ（Docker Hub）</a>
   <br>
