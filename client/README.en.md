@@ -164,3 +164,7 @@ On CI the workflow builds the `.so` on the fly and points the test process at it
 | Android project configuration | `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml` |
 
 The server lives in `server/` at the repository root and has nothing to do with this directory; client changes stay inside `client/`
+
+## Third-party sign-in
+
+For admin configuration, multiple providers and browser sign-in, see [third-party sign-in setup](../server/THIRD_PARTY_LOGIN.en.md)

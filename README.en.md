@@ -143,7 +143,7 @@ Playback in a room is not "everyone plays their own copy"; it is **server-author
 
 ## 3. Current status
 
-**What already works**: the Windows client is feature-complete (voice, screen sharing, Song Station, listening together, friends and rooms, themes, logs and crash reports); Android is largely usable as well
+**What already works**: the Windows client is feature-complete (voice, screen sharing, Song Station, listening together, friends and rooms, third-party sign-in, themes, logs and crash reports); Android is largely usable as well
 
 **The current blocker: building and shipping iOS**
 
@@ -171,6 +171,7 @@ Other known issues:
 | Playback | **media_kit** (libmpv) playing direct URLs, LRC lyric parsing, SNTP-style clock alignment |
 | Audio devices | Windows Core Audio for microphone system volume, device enumeration and hot-plug |
 | UI | Flutter frameless window (`window_manager`) with six theme palettes and responsive three-column desktop / single-column mobile layouts |
+| Sign-in | Local accounts plus **OIDC / OAuth2 third-party sign-in**: identity providers are configured in the admin console, and after browser authorization the client claims the token with its own session secret, so the callback URL never carries it |
 
 ### Special thanks to MusicFree
 
@@ -243,6 +244,10 @@ This project is open source under the [MIT](LICENSE) license: free to use, modif
 ## 8. Community
 
 Thanks to the [LINUX DO](https://linux.do) community; if you are learning AI, L is the place to be
+
+## 9. Third-party sign-in
+
+OIDC / OAuth2 providers, client browser sign-in and account categories: see [third-party sign-in setup](server/THIRD_PARTY_LOGIN.en.md)
 
 ---
 

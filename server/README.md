@@ -270,3 +270,7 @@ uv run mypy                  # 类型检查（strict）
 | 能连上但语音打洞失败 | 这是"无中继"架构的代价，与服务器无关：对称型 NAT、封 UDP 的网络会失败；先开自建 STUN（第六节），再按客户端提示换网络 |
 | 改了 `.env` 不生效 | 环境变量在容器启动时读入，改完要 `docker compose up -d` 重建 |
 | 想改监听端口 | `ports` 写在 `deploy/docker-compose.yml` 与 `server/docker-compose.yml` 里（左右两侧一起改），客户端填 `<host>:<port>` |
+
+## 第三方登录
+
+管理台配置、多身份源接入与客户端浏览器授权，请参阅 [第三方登录接入说明](THIRD_PARTY_LOGIN.md)

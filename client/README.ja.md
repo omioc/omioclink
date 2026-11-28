@@ -164,3 +164,7 @@ CI では workflow がその場で `.so` をビルドし、`LIBQUICKJSC_TEST_PAT
 | Android プロジェクト設定 | `android/app/build.gradle.kts`、`android/app/src/main/AndroidManifest.xml` |
 
 サーバーはリポジトリ直下の `server/` にあり、このディレクトリとは関係ありません。クライアント側は `client/` だけを変更してください
+
+## 外部ログイン
+
+管理画面の設定、複数プロバイダーの接続、ブラウザー認証については以下を参照 [外部ログインの接続設定](../server/THIRD_PARTY_LOGIN.ja.md)

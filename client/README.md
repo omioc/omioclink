@@ -164,3 +164,7 @@ CI 上由 workflow 现编 `.so` 并用 `LIBQUICKJSC_TEST_PATH` 指给测试进�
 | 安卓工程配置 | `android/app/build.gradle.kts`、`android/app/src/main/AndroidManifest.xml` |
 
 服务端在仓库根的 `server/`，与本目录无关；客户端只改 `client/`
+
+## 第三方登录
+
+管理台配置、多身份源接入与客户端浏览器授权，请参阅 [第三方登录接入说明](../server/THIRD_PARTY_LOGIN.md)

@@ -164,3 +164,7 @@ CI에서는 workflow가 그 자리에서 `.so`를 빌드하고 `LIBQUICKJSC_TEST
 | Android 프로젝트 설정 | `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml` |
 
 서버는 저장소 루트의 `server/`에 있고 이 디렉터리와는 무관합니다. 클라이언트는 `client/`만 수정하세요
+
+## 외부 로그인
+
+관리 화면 설정, 여러 제공자 연결 및 브라우저 로그인의 자세한 내용 [외부 로그인 연결 설정](../server/THIRD_PARTY_LOGIN.ko.md)

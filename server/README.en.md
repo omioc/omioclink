@@ -270,3 +270,7 @@ Avatars and SQLite live in the same volume, so a single backup captures everythi
 | It connects but voice hole punching fails | That is the price of the "no relay" architecture and has nothing to do with the server: symmetric NAT and networks that block UDP will fail; first enable self-hosted STUN (section 6), then follow the client's hint and switch networks |
 | Changes to `.env` have no effect | Environment variables are read at container startup, so run `docker compose up -d` to recreate it after a change |
 | Want to change the listening port | `ports` is defined in `deploy/docker-compose.yml` and `server/docker-compose.yml` (change both sides); clients use `<host>:<port>` |
+
+## Third-party sign-in
+
+For admin configuration, multiple providers and browser sign-in, see [third-party sign-in setup](THIRD_PARTY_LOGIN.en.md)
