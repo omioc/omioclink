@@ -9,6 +9,7 @@ __all__ = ["room_response", "user_profile"]
 
 def user_profile(user: User, *, online: bool = False) -> UserProfile:
     return UserProfile(
+        password_login=bool(user.password_hash),
         id=user.id,
         username=user.username,
         display_name=user.display_name,

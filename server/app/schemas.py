@@ -107,6 +107,7 @@ class PasswordChangeRequest(_Camel):
 
 
 class UserProfile(_Camel):
+    password_login: bool = Field(default=True, alias="passwordLogin")
     id: int
     username: str
     display_name: str = Field(alias="displayName")
@@ -312,7 +313,16 @@ class AdminPluginSubscriptionUpdate(_Camel):
     urls: list[str]
 
 
+class PublicIdentityProvider(_Camel):
+    id: str
+    name: str
+    icon_url: str = Field(default="", alias="iconUrl")
+
+
 class ServerInfoResponse(_Camel):
+    external_providers: list[PublicIdentityProvider] = Field(
+        default_factory=list, alias="externalProviders"
+    )
     name: str
     version: str
     protocol_version: int = Field(alias="protocolVersion")

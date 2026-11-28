@@ -224,6 +224,11 @@
     margin-left: 6px; font-weight: 600; font-size: 11.5px; color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
+  /* 账号来源只在本分组突出选中状态，避免影响顶部导航和其他按钮。 */
+  #accountSources .source-tab { color: var(--ink-2); }
+  #accountSources .source-tab[aria-selected="true"] {
+    background: var(--accent-soft); color: var(--accent-ink); font-weight: 600;
+  }
 
   /* ------------------------------------------------------ 面板（各页签主体） */
   .panel {
@@ -415,6 +420,85 @@
   .field input { width: 100%; }
   .grid-form { display: grid; gap: 12px; }
   .form-error { color: var(--danger); font-size: 12px; min-height: 18px; padding-top: 8px; }
+  /* 身份源有 URL、代码与选择控件，样式只在此弹窗补齐，避免影响其余管理表单。 */
+  #providerDialog { width: min(780px, calc(100vw - 32px)); max-height: min(88dvh, 820px); padding: 0; overflow: hidden; }
+  #providerForm { display: flex; flex-direction: column; max-height: min(88dvh, 820px); min-height: 0; }
+  #providerDialog .provider-header { padding: 22px 24px 18px; flex: none; }
+  #providerDialog h3 { margin: 0; }
+  #providerDialog .provider-title-row { display: flex; align-items: center; gap: 6px; }
+  #providerDialog .body { max-height: none; min-height: 0; padding: 0 24px 4px; scroll-padding: 12px; }
+  #providerDialog .provider-section { margin: 0 0 22px; min-width: 0; }
+  #providerDialog .provider-section h4 { margin: 0 0 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  /* 宽度跟随字段内容分档；共用列线，长地址右侧留白，回调地址单独占满。 */
+  #providerDialog .provider-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px 18px; align-items: start; }
+  #providerDialog .provider-field { grid-column: span 6; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  #providerDialog .provider-short { grid-column: span 4; }
+  #providerDialog .provider-long { grid-column: span 10; }
+  #providerDialog .provider-full { grid-column: 1 / -1; }
+  #providerDialog .provider-row-start { grid-column: 1 / span 4; }
+  #providerDialog .provider-label { font-size: 12px; line-height: 1.5; color: var(--muted); }
+  #providerDialog .provider-label-row { display: flex; align-items: center; gap: 5px; min-height: 20px; }
+  #providerDialog .provider-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  #providerDialog .provider-info { width: 20px; height: 20px; flex: none; padding: 2px; border: none; background: transparent; color: var(--muted); cursor: help; }
+  #providerDialog .provider-info svg { display: block; width: 16px; height: 16px; }
+  #providerDialog .provider-info:hover, #providerDialog .provider-info:focus-visible { color: var(--ink-2); background: var(--surface-2); }
+  #providerDialog .provider-tooltip {
+    position: fixed; z-index: 30; width: max-content; max-width: min(320px, calc(100vw - 64px));
+    padding: 9px 12px; border: none; border-radius: 7px;
+    background: var(--surface-3); color: var(--ink); font-size: 12px; line-height: 1.65;
+    font-weight: 400; text-align: left; overflow-wrap: anywhere;
+  }
+  #providerDialog .provider-tooltip[hidden] { display: none; }
+  #providerDialog .provider-control, #providerDialog .provider-select {
+    width: 100%; min-width: 0; height: 32px; padding: 0 11px;
+    border: 1px solid transparent; border-radius: 5px;
+    background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px;
+  }
+  #providerDialog .provider-control:focus, #providerDialog .provider-select[aria-expanded="true"] { background: var(--surface-3); }
+  #providerDialog .provider-control::placeholder { color: var(--muted); }
+  #providerDialog textarea.provider-control {
+    height: auto; min-height: 90px; padding: 9px 11px; resize: vertical;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; line-height: 1.6; tab-size: 2;
+  }
+  #providerDialog textarea:focus-visible { outline: none; }
+  #providerDialog .provider-select { justify-content: space-between; gap: 8px; text-align: left; }
+  #providerDialog .provider-select:hover { background: var(--surface-3); }
+  #providerDialog .provider-select .select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #providerDialog .provider-select .select-caret { flex: none; color: var(--muted); }
+  /* 菜单留在 modal 的顶层，滚动容器不会裁掉列表，打开方向由可用空间决定。 */
+  #providerDialog .provider-select-menu {
+    position: fixed; right: auto; bottom: auto; margin: 0; padding: 4px;
+    border: none; background: var(--surface-2);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  html[data-theme="dark"] #providerDialog .provider-select-menu { background: var(--surface-3); }
+  #providerDialog .provider-select-menu .select-option { min-height: 32px; height: auto; padding: 7px 10px; text-align: left; line-height: 1.45; }
+  #providerDialog .provider-select-menu .select-option[data-active="true"] { background: var(--surface-3); }
+  html[data-theme="dark"] #providerDialog .provider-select-menu .select-option[data-active="true"] { background: var(--surface-2); }
+  #providerDialog .provider-select-menu .provider-check { margin-left: auto; width: 14px; height: 14px; flex: none; visibility: hidden; }
+  #providerDialog .provider-select-menu [aria-selected="true"] .provider-check { visibility: visible; }
+  #providerDialog .provider-toggle { display: flex; align-items: center; position: relative; min-height: 32px; width: 100%; gap: 14px; }
+  #providerDialog .provider-toggle input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #providerDialog .provider-toggle input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #providerDialog .provider-toggle-copy { order: -1; flex: 1; min-width: 0; color: var(--ink-2); font-size: 12.5px; }
+  #providerDialog .provider-toggle-copy label { cursor: pointer; }
+  #providerDialog .provider-advanced { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+  #providerDialog .provider-advanced summary { display: flex; align-items: center; gap: 8px; padding: 12px 0; cursor: pointer; list-style: none; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+  #providerDialog .provider-advanced summary::-webkit-details-marker { display: none; }
+  #providerDialog .provider-advanced summary > svg { width: 14px; height: 14px; color: var(--muted); }
+  #providerDialog .provider-advanced[open] summary > svg { transform: rotate(90deg); }
+  #providerDialog .provider-footer { flex: none; padding: 16px 24px 20px; border-top: 1px solid var(--line-soft); }
+  #providerDialog .foot { margin: 0; }
+  #providerDialog .form-error { margin: 0 0 12px; padding: 0; min-height: 0; }
+  #providerDialog .form-error:empty { display: none; }
+  @media (max-width: 640px) {
+    #providerDialog .provider-grid { grid-template-columns: minmax(0, 1fr); }
+    #providerDialog .provider-grid > * { grid-column: 1 / -1; }
+    #providerDialog .provider-header { padding: 18px 18px 16px; }
+    #providerDialog .body { padding-right: 18px; padding-left: 18px; }
+    #providerDialog .provider-footer { padding: 14px 18px 18px; }
+  }
   .warn-box {
     display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 10px;
     font-size: 12px; line-height: 1.7; background: var(--warn-soft); color: var(--warn);
@@ -490,10 +574,21 @@
     <button class="tab" id="tab-plugins" role="tab" aria-selected="false" aria-controls="panel-plugins" data-tab="plugins">
       <span data-i18n="tabPlugins">插件</span>
     </button>
+    <button class="tab" id="tab-identity" role="tab" aria-selected="false" aria-controls="panel-identity" data-tab="identity" data-i18n="idpTitle">第三方登录</button>
   </div>
+
+  <section class="panel" id="panel-identity" role="tabpanel" aria-labelledby="tab-identity">
+    <div class="panel-toolbar">
+      <label class="switch"><input type="checkbox" id="externalEnabled"><span class="track"></span><span data-i18n="idpTitle">第三方登录</span></label>
+      <span class="hint" data-i18n="idpSettingsHint">设置自动保存；仅内置用户受自助注册开关限制</span>
+      <div class="spacer"></div><button class="primary" id="newProvider" data-i18n="idpAdd">添加身份源</button>
+    </div>
+    <div class="panel-body" id="providers"></div>
+  </section>
 
   <!-- 账号 -->
   <section class="panel" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" data-active="true">
+    <div id="accountSources" class="panel-toolbar" role="tablist" aria-label="账号来源" data-i18n-aria="idpSourcesAria"></div>
     <div class="panel-toolbar">
       <label class="search-field" title="按用户名或昵称搜索，回车确认" data-i18n-title="searchTitle">
         <span class="search-icon" aria-hidden="true">
@@ -505,7 +600,7 @@
         </button>
       </label>
       <div class="spacer"></div>
-      <label class="switch" title="重启容器后回到 .env 里的 OMIOCLINK_ALLOW_REGISTRATION" data-i18n-title="regToggleTitle">
+      <label class="switch" id="registrationControl" title="重启容器后回到 .env 里的 OMIOCLINK_ALLOW_REGISTRATION" data-i18n-title="regToggleTitle">
         <input type="checkbox" id="registrationToggle">
         <span class="track"></span>
         <span id="registrationLabel" data-i18n="regLabel">自助注册</span>
@@ -560,6 +655,26 @@
 
 </main>
 
+<dialog id="providerDialog" aria-labelledby="providerTitle" aria-describedby="providerIntro">
+  <form id="providerForm">
+    <div class="provider-header">
+      <div class="provider-title-row">
+        <h3 id="providerTitle" data-i18n="idpConfig">身份源配置</h3>
+        <button type="button" class="provider-info" data-provider-help="idpIntro" aria-label="详细说明" data-i18n-aria="idpHelpAria" aria-describedby="providerIntro">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><circle cx="10" cy="6.3" r=".7" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <span class="provider-sr-only" id="providerIntro" data-i18n="idpIntro">配置登录入口、端点与用户信息，附加参数可按需展开</span>
+      </div>
+    </div>
+    <div class="body" id="providerFields"></div>
+    <div class="provider-footer">
+      <p class="form-error" id="providerError" role="alert"></p>
+      <div class="foot"><button type="button" id="providerClose" data-i18n="commonCancel">取消</button><button class="primary" type="submit" id="providerSave" data-i18n="commonSave">保存</button></div>
+    </div>
+    <div class="select-menu provider-select-menu" id="providerSelectMenu" role="listbox" hidden></div>
+    <div class="provider-tooltip" id="providerTooltip" role="tooltip" hidden></div>
+  </form>
+</dialog>
 <dialog id="membersDialog">
   <h3 id="membersTitle" data-i18n="membersTitle">房间成员</h3>
   <div class="body" id="membersBody"></div>
@@ -672,6 +787,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
 
 // 行尾操作图标（内联 SVG：不引图标库，也不额外发请求）
 const ICON = {
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L4 20Z"/></svg>',
   power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v8"/><path d="M7.2 6.7a7.5 7.5 0 1 0 9.6 0"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.8h5V7"/><path d="M6.4 7l.9 12.2h9.4L17.6 7"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.2"/><path d="M3.8 19v-1.3A3.7 3.7 0 0 1 7.5 14h4a3.7 3.7 0 0 1 3.7 3.7V19"/><path d="M16.2 5.3a3.2 3.2 0 0 1 0 5.8"/><path d="M20.2 19v-1.3a3.7 3.7 0 0 0-2.6-3.5"/></svg>',
@@ -685,6 +801,91 @@ const ICON = {
 // 其余三语缺 key 时自动退回 zh；四份的 key 集合必须一致，别只补一边。
 const I18N = {
   zh: {
+    idpUsersEmptyTitle: "此身份源还没有用户",
+    idpUsersEmptyBody: "用户首次通过此身份源登录后会自动创建账号",
+    idpHelpAria: "详细说明",
+    idpTitle: "第三方登录",
+    idpSettingsHint: "设置自动保存；仅内置用户受自助注册开关限制",
+    idpAdd: "添加身份源",
+    idpConfig: "身份源配置",
+    idpIntro: "配置登录入口、端点与用户信息，附加参数可按需展开",
+    idpSourcesAria: "账号来源",
+    idpBuiltin: "内置用户",
+    idpName: "名称",
+    idpProtocolIssuer: "协议 / Issuer",
+    idpEnabled: "已启用",
+    idpDisabled: "已停用",
+    idpEdit: "编辑",
+    idpDelete: "删除",
+    idpEmpty: "尚未添加身份源；添加后客户端连接服务器即可发现第三方登录入口",
+    idpEditTitle: "编辑身份源 · {name}",
+    idpFieldName: "名称",
+    idpFieldIcon: "图标 URL",
+    idpFieldProtocol: "协议",
+    idpFieldEnabled: "启用此身份源",
+    idpFieldIssuer: "Issuer",
+    idpFieldDiscovery: "发现文档地址",
+    idpFieldClientId: "Client ID",
+    idpFieldSecret: "Client Secret",
+    idpFieldRedirect: "服务端回调地址",
+    idpFieldAuthorization: "授权端点",
+    idpFieldToken: "令牌端点",
+    idpFieldUserinfo: "用户信息端点",
+    idpFieldJwks: "JWKS 地址",
+    idpFieldScopes: "Scopes（空格分隔）",
+    idpFieldTokenAuth: "客户端认证方式",
+    idpFieldPkce: "启用 PKCE S256",
+    idpFieldSubject: "稳定用户标识字段",
+    idpFieldDisplayName: "昵称字段",
+    idpFieldUserinfoMethod: "用户信息请求方式",
+    idpFieldUserinfoToken: "用户信息 Token 传递方式",
+    idpFieldAlgorithms: "ID Token 签名算法",
+    idpFieldAuthParams: "附加授权参数（JSON 对象）",
+    idpFieldTokenParams: "附加令牌参数（JSON 对象）",
+    idpFieldUserinfoParams: "附加用户信息参数（JSON 对象）",
+    idpFieldTokenHeaders: "附加令牌请求头（JSON 对象）",
+    idpFieldUserinfoHeaders: "附加用户信息请求头（JSON 对象）",
+    idpFieldHttp: "允许 HTTP",
+    idpFieldClearSecret: "清除已保存的 Client Secret",
+    idpProtocolOidc: "OpenID Connect（OIDC）",
+    idpProtocolOauth: "OAuth 2.0",
+    idpAuthBasic: "HTTP Basic（client_secret_basic）",
+    idpAuthPost: "请求正文（client_secret_post）",
+    idpAuthNone: "公开客户端（无需 Secret）",
+    idpTokenHeader: "Bearer 请求头",
+    idpTokenQuery: "access_token 参数",
+    idpHelpIcon: "支持 PNG / JPEG / WebP；在客户端登录入口显示",
+    idpHelpIssuer: "OIDC 必填；默认自动发现端点，OAuth2 可直接填写下方端点",
+    idpHelpSecret: "已保存的 Secret 留空保留；如需删除，请在「安全与兼容」中清除",
+    idpHelpRedirect: "将此地址原样登记到第三方应用后台",
+    idpHelpSubject: "OAuth2 可填 id 或 data.id；OIDC 固定使用 sub",
+    idpHelpDisplayName: "支持 data.name 等嵌套字段",
+    idpHelpHttp: "仅用于受信任的开发或内网环境",
+    idpHelpClearSecret: "清除后需选择「公开客户端」认证方式",
+    idpPlaceholderDiscovery: "留空：{url}",
+    idpPlaceholderNoDiscovery: "OAuth2 不使用发现文档",
+    idpPlaceholderDiscovered: "留空：使用发现文档中的 {field}",
+    idpPlaceholderUserinfo: "留空：使用发现文档中的 userinfo_endpoint（若有）",
+    idpPlaceholderAuthorization: "必填：第三方提供的授权端点 URL",
+    idpPlaceholderToken: "必填：第三方提供的令牌端点 URL",
+    idpPlaceholderUserinfoRequired: "必填：第三方提供的用户信息端点 URL",
+    idpPlaceholderNoJwks: "OAuth2 无需填写 JWKS 地址",
+    idpSecretSaved: "已保存，留空保留",
+    idpJsonLabel: "{label}（JSON）",
+    idpSectionBasic: "基础信息",
+    idpSectionConnection: "授权连接",
+    idpSectionEndpoints: "端点配置",
+    idpSectionUserinfo: "用户信息",
+    idpSectionSecurity: "安全与兼容",
+    idpSectionAdvanced: "高级配置",
+    idpSectionExtras: "附加参数（JSON）",
+    idpAdvancedHint: "附加参数与请求头",
+    idpTurnedOn: "第三方登录已开启",
+    idpTurnedOff: "第三方登录已关闭",
+    idpDeleteConfirm: "删除此身份源？已有用户时需先清理所属用户，也可以仅将身份源停用",
+    idpSaved: "身份源已保存",
+    idpJsonError: "JSON 格式不正确；请检查对应字段",
+    idpSaveError: "保存失败；请检查字段及页面顶部的错误提示",
     appTitle: 'OmiocLink 管理',
     connecting: '正在连接…',
     railServer: '服务端',
@@ -754,9 +955,9 @@ const I18N = {
     userDeleteConfirm: '确定删除账号 #{id}？',
     userDeleteWarning: '他名下的房间会被解散（房间内的人会收到通知），好友关系、进房记录会一并删除。此操作不可恢复。',
     accountsEmptyTitle: '还没有账号',
-    accountsEmptyBody: '关掉自助注册时，可以用右上角「新建账号」直接建。',
+    accountsEmptyBody: "可通过右上角「新建账号」创建内置用户；开放自助注册后也可由客户端注册",
     accountsEmptySearchTitle: '没有匹配的账号',
-    accountsEmptySearchBody: '换个关键词试试，或者清空搜索框。',
+    accountsEmptySearchBody: "换个关键词试试，或者清空搜索框",
     accountsSummary: '共 {n} 个账号',
     accountsSummarySearch: '搜索「{q}」共 {n} 个账号',
     roomsEmptyTitle: '还没有房间',
@@ -834,6 +1035,91 @@ const I18N = {
     langKo: '한국어',
   },
   en: {
+    idpUsersEmptyTitle: "No users for this provider yet",
+    idpUsersEmptyBody: "An account is created automatically when a user first signs in with this provider",
+    idpHelpAria: "More information",
+    idpTitle: "Third-party sign-in",
+    idpSettingsHint: "Settings save automatically; registration policy applies only to local accounts",
+    idpAdd: "Add identity provider",
+    idpConfig: "Identity provider settings",
+    idpIntro: "Configure sign-in, endpoints and user information; expand additional parameters as needed",
+    idpSourcesAria: "Account source",
+    idpBuiltin: "Local users",
+    idpName: "Name",
+    idpProtocolIssuer: "Protocol / Issuer",
+    idpEnabled: "Enabled",
+    idpDisabled: "Disabled",
+    idpEdit: "Edit",
+    idpDelete: "Delete",
+    idpEmpty: "No identity providers yet; add one to show its sign-in option when clients connect",
+    idpEditTitle: "Edit provider · {name}",
+    idpFieldName: "Name",
+    idpFieldIcon: "Icon URL",
+    idpFieldProtocol: "Protocol",
+    idpFieldEnabled: "Enable this provider",
+    idpFieldIssuer: "Issuer",
+    idpFieldDiscovery: "Discovery document URL",
+    idpFieldClientId: "Client ID",
+    idpFieldSecret: "Client Secret",
+    idpFieldRedirect: "Server callback URL",
+    idpFieldAuthorization: "Authorization endpoint",
+    idpFieldToken: "Token endpoint",
+    idpFieldUserinfo: "UserInfo endpoint",
+    idpFieldJwks: "JWKS URL",
+    idpFieldScopes: "Scopes (space-separated)",
+    idpFieldTokenAuth: "Client authentication",
+    idpFieldPkce: "Enable PKCE S256",
+    idpFieldSubject: "Stable user ID claim",
+    idpFieldDisplayName: "Display name claim",
+    idpFieldUserinfoMethod: "UserInfo request method",
+    idpFieldUserinfoToken: "UserInfo token delivery",
+    idpFieldAlgorithms: "ID Token signing algorithms",
+    idpFieldAuthParams: "Additional authorization parameters (JSON object)",
+    idpFieldTokenParams: "Additional token parameters (JSON object)",
+    idpFieldUserinfoParams: "Additional UserInfo parameters (JSON object)",
+    idpFieldTokenHeaders: "Additional token headers (JSON object)",
+    idpFieldUserinfoHeaders: "Additional UserInfo headers (JSON object)",
+    idpFieldHttp: "Allow HTTP",
+    idpFieldClearSecret: "Clear saved Client Secret",
+    idpProtocolOidc: "OpenID Connect (OIDC)",
+    idpProtocolOauth: "OAuth 2.0",
+    idpAuthBasic: "HTTP Basic (client_secret_basic)",
+    idpAuthPost: "Request body (client_secret_post)",
+    idpAuthNone: "Public client (no Secret)",
+    idpTokenHeader: "Bearer header",
+    idpTokenQuery: "access_token parameter",
+    idpHelpIcon: "PNG / JPEG / WebP; shown on the client sign-in screen",
+    idpHelpIssuer: "Required for OIDC; endpoints are discovered automatically; enter OAuth2 endpoints below",
+    idpHelpSecret: "Leave blank to keep the saved Secret; clear it under Security and compatibility",
+    idpHelpRedirect: "Register this exact URL in the provider application settings",
+    idpHelpSubject: "OAuth2 can use id or data.id; OIDC must use sub",
+    idpHelpDisplayName: "Nested claims such as data.name are supported",
+    idpHelpHttp: "Use only in trusted development or private network environments",
+    idpHelpClearSecret: "Select Public client authentication after clearing the Secret",
+    idpPlaceholderDiscovery: "If blank: {url}",
+    idpPlaceholderNoDiscovery: "OAuth2 does not use a discovery document",
+    idpPlaceholderDiscovered: "If blank: use {field} from discovery",
+    idpPlaceholderUserinfo: "If blank: use userinfo_endpoint from discovery, if provided",
+    idpPlaceholderAuthorization: "Required: provider authorization endpoint URL",
+    idpPlaceholderToken: "Required: provider token endpoint URL",
+    idpPlaceholderUserinfoRequired: "Required: provider UserInfo endpoint URL",
+    idpPlaceholderNoJwks: "OAuth2 does not require a JWKS URL",
+    idpSecretSaved: "Saved; leave blank to keep",
+    idpJsonLabel: "{label} (JSON)",
+    idpSectionBasic: "Basic information",
+    idpSectionConnection: "Authorization connection",
+    idpSectionEndpoints: "Endpoints",
+    idpSectionUserinfo: "User information",
+    idpSectionSecurity: "Security and compatibility",
+    idpSectionAdvanced: "Advanced settings",
+    idpSectionExtras: "Additional parameters (JSON)",
+    idpAdvancedHint: "Additional parameters and headers",
+    idpTurnedOn: "Third-party sign-in enabled",
+    idpTurnedOff: "Third-party sign-in disabled",
+    idpDeleteConfirm: "Delete this provider? Remove its users first, or disable the provider instead",
+    idpSaved: "Identity provider saved",
+    idpJsonError: "Invalid JSON; check the indicated field",
+    idpSaveError: "Save failed; check the fields and the error at the top of the page",
     appTitle: 'OmiocLink Admin',
     connecting: 'Connecting…',
     railServer: 'Server',
@@ -903,9 +1189,9 @@ const I18N = {
     userDeleteConfirm: 'Delete account #{id}?',
     userDeleteWarning: 'Rooms owned by this account are closed (members inside are notified); friendships and room history are deleted as well. This cannot be undone.',
     accountsEmptyTitle: 'No accounts yet',
-    accountsEmptyBody: 'With self-registration off, use "New account" at the top right to create one.',
+    accountsEmptyBody: "Create a local user with \"New account\" at the top right; clients can also register when self-registration is enabled",
     accountsEmptySearchTitle: 'No matching accounts',
-    accountsEmptySearchBody: 'Try another keyword, or clear the search box.',
+    accountsEmptySearchBody: "Try another keyword, or clear the search box",
     accountsSummary: 'Total accounts: {n}',
     accountsSummarySearch: 'Search "{q}" · total accounts: {n}',
     roomsEmptyTitle: 'No rooms yet',
@@ -983,6 +1269,91 @@ const I18N = {
     langKo: '한국어',
   },
   ja: {
+    idpUsersEmptyTitle: "このプロバイダーのユーザーはまだいません",
+    idpUsersEmptyBody: "このプロバイダーで初めてログインするとアカウントが自動作成されます",
+    idpHelpAria: "詳しい説明",
+    idpTitle: "外部ログイン",
+    idpSettingsHint: "設定は自動保存されます；登録制限はローカルユーザーのみに適用されます",
+    idpAdd: "認証プロバイダーを追加",
+    idpConfig: "認証プロバイダー設定",
+    idpIntro: "ログイン、エンドポイント、ユーザー情報を設定；追加パラメーターは必要に応じて展開",
+    idpSourcesAria: "アカウントの種類",
+    idpBuiltin: "ローカルユーザー",
+    idpName: "名前",
+    idpProtocolIssuer: "プロトコル / Issuer",
+    idpEnabled: "有効",
+    idpDisabled: "無効",
+    idpEdit: "編集",
+    idpDelete: "削除",
+    idpEmpty: "認証プロバイダーは未登録です；追加するとクライアント接続時にログイン方法が表示されます",
+    idpEditTitle: "プロバイダーを編集 · {name}",
+    idpFieldName: "名前",
+    idpFieldIcon: "アイコン URL",
+    idpFieldProtocol: "プロトコル",
+    idpFieldEnabled: "このプロバイダーを有効にする",
+    idpFieldIssuer: "Issuer",
+    idpFieldDiscovery: "ディスカバリー文書 URL",
+    idpFieldClientId: "Client ID",
+    idpFieldSecret: "Client Secret",
+    idpFieldRedirect: "サーバーのコールバック URL",
+    idpFieldAuthorization: "認可エンドポイント",
+    idpFieldToken: "トークンエンドポイント",
+    idpFieldUserinfo: "ユーザー情報エンドポイント",
+    idpFieldJwks: "JWKS URL",
+    idpFieldScopes: "Scopes（スペース区切り）",
+    idpFieldTokenAuth: "クライアント認証方式",
+    idpFieldPkce: "PKCE S256 を有効にする",
+    idpFieldSubject: "永続ユーザー ID のフィールド",
+    idpFieldDisplayName: "表示名のフィールド",
+    idpFieldUserinfoMethod: "ユーザー情報のリクエスト方式",
+    idpFieldUserinfoToken: "ユーザー情報トークンの送信方式",
+    idpFieldAlgorithms: "ID Token の署名アルゴリズム",
+    idpFieldAuthParams: "追加の認可パラメーター（JSON オブジェクト）",
+    idpFieldTokenParams: "追加のトークンパラメーター（JSON オブジェクト）",
+    idpFieldUserinfoParams: "追加のユーザー情報パラメーター（JSON オブジェクト）",
+    idpFieldTokenHeaders: "追加のトークンヘッダー（JSON オブジェクト）",
+    idpFieldUserinfoHeaders: "追加のユーザー情報ヘッダー（JSON オブジェクト）",
+    idpFieldHttp: "HTTP を許可",
+    idpFieldClearSecret: "保存済みの Client Secret を削除",
+    idpProtocolOidc: "OpenID Connect（OIDC）",
+    idpProtocolOauth: "OAuth 2.0",
+    idpAuthBasic: "HTTP Basic（client_secret_basic）",
+    idpAuthPost: "リクエスト本文（client_secret_post）",
+    idpAuthNone: "公開クライアント（Secret 不要）",
+    idpTokenHeader: "Bearer ヘッダー",
+    idpTokenQuery: "access_token パラメーター",
+    idpHelpIcon: "PNG / JPEG / WebP に対応；クライアントのログイン画面に表示",
+    idpHelpIssuer: "OIDC では必須；エンドポイントは自動検出；OAuth2 は下の項目を指定",
+    idpHelpSecret: "空欄で保存済みの Secret を維持；削除は「セキュリティと互換性」で指定",
+    idpHelpRedirect: "この URL をそのままプロバイダー側のアプリ設定に登録",
+    idpHelpSubject: "OAuth2 は id や data.id を指定可能；OIDC は sub 固定",
+    idpHelpDisplayName: "data.name などの入れ子フィールドに対応",
+    idpHelpHttp: "信頼できる開発環境や内部ネットワークでのみ使用",
+    idpHelpClearSecret: "削除後は認証方式を「公開クライアント」に変更",
+    idpPlaceholderDiscovery: "空欄時：{url}",
+    idpPlaceholderNoDiscovery: "OAuth2 ではディスカバリー文書を使用しません",
+    idpPlaceholderDiscovered: "空欄時：ディスカバリー文書の {field} を使用",
+    idpPlaceholderUserinfo: "空欄時：文書に userinfo_endpoint があれば使用",
+    idpPlaceholderAuthorization: "必須：プロバイダーの認可エンドポイント URL",
+    idpPlaceholderToken: "必須：プロバイダーのトークンエンドポイント URL",
+    idpPlaceholderUserinfoRequired: "必須：プロバイダーのユーザー情報エンドポイント URL",
+    idpPlaceholderNoJwks: "OAuth2 では JWKS URL は不要",
+    idpSecretSaved: "保存済み；空欄で維持",
+    idpJsonLabel: "{label}（JSON）",
+    idpSectionBasic: "基本情報",
+    idpSectionConnection: "認可接続",
+    idpSectionEndpoints: "エンドポイント設定",
+    idpSectionUserinfo: "ユーザー情報",
+    idpSectionSecurity: "セキュリティと互換性",
+    idpSectionAdvanced: "詳細設定",
+    idpSectionExtras: "追加パラメーター（JSON）",
+    idpAdvancedHint: "追加パラメーターとヘッダー",
+    idpTurnedOn: "外部ログインを有効にしました",
+    idpTurnedOff: "外部ログインを無効にしました",
+    idpDeleteConfirm: "このプロバイダーを削除しますか？先に所属ユーザーを削除するか、プロバイダーを無効にしてください",
+    idpSaved: "認証プロバイダーを保存しました",
+    idpJsonError: "JSON 形式が正しくありません；該当フィールドを確認してください",
+    idpSaveError: "保存に失敗しました；入力内容とページ上部のエラーを確認してください",
     appTitle: 'OmiocLink 管理',
     connecting: '接続中…',
     railServer: 'サーバー',
@@ -1052,9 +1423,9 @@ const I18N = {
     userDeleteConfirm: 'アカウント #{id} を削除しますか？',
     userDeleteWarning: 'このアカウントが所有するルームは解散され（ルーム内のメンバーに通知されます）、フレンド関係と入室履歴も削除されます。この操作は元に戻せません。',
     accountsEmptyTitle: 'アカウントがありません',
-    accountsEmptyBody: 'セルフ登録を停止している場合は、右上の「アカウント作成」から作成できます。',
+    accountsEmptyBody: "右上の新規作成でローカルユーザーを作成できます；自己登録が有効ならクライアントからも登録できます",
     accountsEmptySearchTitle: '一致するアカウントがありません',
-    accountsEmptySearchBody: '別のキーワードを試すか、検索欄をクリアしてください。',
+    accountsEmptySearchBody: "別のキーワードを試すか、検索欄を空にしてください",
     accountsSummary: 'アカウント {n} 件',
     accountsSummarySearch: '「{q}」の検索結果 {n} 件',
     roomsEmptyTitle: 'ルームがありません',
@@ -1132,6 +1503,91 @@ const I18N = {
     langKo: '한국어',
   },
   ko: {
+    idpUsersEmptyTitle: "이 제공자의 사용자가 아직 없습니다",
+    idpUsersEmptyBody: "사용자가 이 제공자로 처음 로그인하면 계정이 자동 생성됩니다",
+    idpHelpAria: "자세한 설명",
+    idpTitle: "외부 로그인",
+    idpSettingsHint: "설정은 자동 저장됩니다; 가입 제한은 로컬 사용자에게만 적용됩니다",
+    idpAdd: "인증 제공자 추가",
+    idpConfig: "인증 제공자 설정",
+    idpIntro: "로그인, 엔드포인트 및 사용자 정보를 설정하세요; 추가 매개변수는 필요할 때 펼칠 수 있습니다",
+    idpSourcesAria: "계정 유형",
+    idpBuiltin: "로컬 사용자",
+    idpName: "이름",
+    idpProtocolIssuer: "프로토콜 / Issuer",
+    idpEnabled: "활성",
+    idpDisabled: "비활성",
+    idpEdit: "편집",
+    idpDelete: "삭제",
+    idpEmpty: "등록된 인증 제공자가 없습니다; 추가하면 클라이언트 연결 시 로그인 옵션이 표시됩니다",
+    idpEditTitle: "제공자 편집 · {name}",
+    idpFieldName: "이름",
+    idpFieldIcon: "아이콘 URL",
+    idpFieldProtocol: "프로토콜",
+    idpFieldEnabled: "이 제공자 활성화",
+    idpFieldIssuer: "Issuer",
+    idpFieldDiscovery: "검색 문서 URL",
+    idpFieldClientId: "Client ID",
+    idpFieldSecret: "Client Secret",
+    idpFieldRedirect: "서버 콜백 URL",
+    idpFieldAuthorization: "인가 엔드포인트",
+    idpFieldToken: "토큰 엔드포인트",
+    idpFieldUserinfo: "사용자 정보 엔드포인트",
+    idpFieldJwks: "JWKS URL",
+    idpFieldScopes: "Scopes (공백으로 구분)",
+    idpFieldTokenAuth: "클라이언트 인증 방식",
+    idpFieldPkce: "PKCE S256 활성화",
+    idpFieldSubject: "고정 사용자 ID 필드",
+    idpFieldDisplayName: "표시 이름 필드",
+    idpFieldUserinfoMethod: "사용자 정보 요청 방식",
+    idpFieldUserinfoToken: "사용자 정보 토큰 전달 방식",
+    idpFieldAlgorithms: "ID Token 서명 알고리즘",
+    idpFieldAuthParams: "추가 인가 매개변수 (JSON 객체)",
+    idpFieldTokenParams: "추가 토큰 매개변수 (JSON 객체)",
+    idpFieldUserinfoParams: "추가 사용자 정보 매개변수 (JSON 객체)",
+    idpFieldTokenHeaders: "추가 토큰 요청 헤더 (JSON 객체)",
+    idpFieldUserinfoHeaders: "추가 사용자 정보 요청 헤더 (JSON 객체)",
+    idpFieldHttp: "HTTP 허용",
+    idpFieldClearSecret: "저장된 Client Secret 삭제",
+    idpProtocolOidc: "OpenID Connect (OIDC)",
+    idpProtocolOauth: "OAuth 2.0",
+    idpAuthBasic: "HTTP Basic (client_secret_basic)",
+    idpAuthPost: "요청 본문 (client_secret_post)",
+    idpAuthNone: "공개 클라이언트 (Secret 불필요)",
+    idpTokenHeader: "Bearer 요청 헤더",
+    idpTokenQuery: "access_token 매개변수",
+    idpHelpIcon: "PNG / JPEG / WebP 지원; 클라이언트 로그인 화면에 표시됩니다",
+    idpHelpIssuer: "OIDC 필수 항목; 엔드포인트는 자동 검색됩니다; OAuth2는 아래에 직접 입력하세요",
+    idpHelpSecret: "비워 두면 기존 Secret이 유지됩니다; 삭제하려면 보안 및 호환성에서 설정하세요",
+    idpHelpRedirect: "이 URL을 제공자 앱 설정에 그대로 등록하세요",
+    idpHelpSubject: "OAuth2는 id 또는 data.id 사용 가능; OIDC는 sub로 고정됩니다",
+    idpHelpDisplayName: "data.name과 같은 중첩 필드를 지원합니다",
+    idpHelpHttp: "신뢰할 수 있는 개발 또는 내부 네트워크 환경에서만 사용하세요",
+    idpHelpClearSecret: "삭제 후 인증 방식을 공개 클라이언트로 선택하세요",
+    idpPlaceholderDiscovery: "비워 두면: {url}",
+    idpPlaceholderNoDiscovery: "OAuth2는 검색 문서를 사용하지 않습니다",
+    idpPlaceholderDiscovered: "비워 두면: 검색 문서의 {field} 사용",
+    idpPlaceholderUserinfo: "비워 두면: 검색 문서에 userinfo_endpoint가 있으면 사용",
+    idpPlaceholderAuthorization: "필수: 제공자의 인가 엔드포인트 URL",
+    idpPlaceholderToken: "필수: 제공자의 토큰 엔드포인트 URL",
+    idpPlaceholderUserinfoRequired: "필수: 제공자의 사용자 정보 엔드포인트 URL",
+    idpPlaceholderNoJwks: "OAuth2는 JWKS URL이 필요하지 않습니다",
+    idpSecretSaved: "저장됨; 비워 두면 유지됩니다",
+    idpJsonLabel: "{label} (JSON)",
+    idpSectionBasic: "기본 정보",
+    idpSectionConnection: "인가 연결",
+    idpSectionEndpoints: "엔드포인트 설정",
+    idpSectionUserinfo: "사용자 정보",
+    idpSectionSecurity: "보안 및 호환성",
+    idpSectionAdvanced: "고급 설정",
+    idpSectionExtras: "추가 매개변수 (JSON)",
+    idpAdvancedHint: "추가 매개변수 및 요청 헤더",
+    idpTurnedOn: "외부 로그인이 활성화되었습니다",
+    idpTurnedOff: "외부 로그인이 비활성화되었습니다",
+    idpDeleteConfirm: "이 제공자를 삭제할까요? 먼저 소속 사용자를 삭제하거나 제공자를 비활성화하세요",
+    idpSaved: "인증 제공자가 저장되었습니다",
+    idpJsonError: "JSON 형식이 올바르지 않습니다; 해당 필드를 확인하세요",
+    idpSaveError: "저장하지 못했습니다; 입력 필드와 페이지 상단의 오류를 확인하세요",
     appTitle: 'OmiocLink 관리',
     connecting: '연결 중…',
     railServer: '서버',
@@ -1201,9 +1657,9 @@ const I18N = {
     userDeleteConfirm: '계정 #{id} 삭제할까요?',
     userDeleteWarning: '이 계정이 소유한 룸은 해산되고(룸 안의 멤버에게 알림이 갑니다) 친구 관계와 입장 기록도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
     accountsEmptyTitle: '아직 계정이 없습니다',
-    accountsEmptyBody: '자가 등록을 껐다면 오른쪽 위 "계정 만들기" 로 바로 만들 수 있습니다.',
+    accountsEmptyBody: "오른쪽 위에서 로컬 계정을 만들 수 있습니다; 셀프 가입을 허용하면 클라이언트에서도 가입할 수 있습니다",
     accountsEmptySearchTitle: '일치하는 계정이 없습니다',
-    accountsEmptySearchBody: '다른 키워드를 입력하거나 검색창을 비워 보세요.',
+    accountsEmptySearchBody: "다른 검색어를 입력하거나 검색창을 비워 보세요",
     accountsSummary: '계정 {n}개',
     accountsSummarySearch: '"{q}" 검색 결과 계정 {n}개',
     roomsEmptyTitle: '아직 룸이 없습니다',
@@ -1374,6 +1830,7 @@ function redrawTexts() {
   if (lastAccounts) renderAccounts(lastAccounts);
   if (lastRooms) renderRooms(lastRooms);
   renderPlugins();
+  redrawIdentityTexts();
   if (currentRoomId && membersData) renderMembers();
   setLoggedIn(loggedInUser);
   if (lastStatus) setStatus(lastStatus.ok, lastStatus.key);
@@ -1625,6 +2082,7 @@ function setTab(name) {
   });
   // 切页签时才去拉这一块：首屏不再把三块全要一遍
   const section = state[name] || {};
+  if (name === 'identity') { loadIdentityProviders(); return; }
   if (name === 'plugins') { loadPlugins(); return; }
   if (!section.loaded) { name === 'accounts' ? loadAccounts() : loadRooms(); return; }
   refresh();
@@ -1633,7 +2091,7 @@ function setTab(name) {
 document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
-document.querySelectorAll('[role="tablist"]').forEach((list) => {
+document.querySelectorAll('.tabs[role="tablist"]').forEach((list) => {
   list.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     const tabs = Array.from(list.querySelectorAll('.tab'));
@@ -1715,9 +2173,12 @@ function renderAccounts(data) {
   if (page !== section.page) { section.page = page; loadAccounts(); return; }
 
   if (!data.items.length) {
-    $('users').innerHTML = section.query
-      ? `<div class="empty"><b>${esc(t('accountsEmptySearchTitle'))}</b>${esc(t('accountsEmptySearchBody'))}</div>`
-      : `<div class="empty"><b>${esc(t('accountsEmptyTitle'))}</b>${esc(t('accountsEmptyBody'))}</div>`;
+    const builtin = accountSource === 'builtin';
+    const title = section.query ? 'accountsEmptySearchTitle' :
+      builtin ? 'accountsEmptyTitle' : 'idpUsersEmptyTitle';
+    const body = section.query ? 'accountsEmptySearchBody' :
+      builtin ? 'accountsEmptyBody' : 'idpUsersEmptyBody';
+    $('users').innerHTML = `<div class="empty"><b>${esc(t(title))}</b>${esc(t(body))}</div>`;
   } else {
     $('users').innerHTML = `<table><thead><tr>
         <th scope="col">${esc(t('tabAccounts'))}</th><th scope="col">${esc(t('colNickname'))}</th><th scope="col">${esc(t('colStatus'))}</th>
@@ -1768,12 +2229,17 @@ function bindAccountActions() {
 }
 
 async function loadAccounts() {
+  await loadIdentityProviders();
   const section = state.accounts;
   section.query = $('userQuery').value.trim();
   const offset = (section.page - 1) * section.size;
   const params = new URLSearchParams({ limit: String(section.size), offset: String(offset) });
   if (section.query) params.set('query', section.query);
+  const source = accountSource;
+  params.set('providerId', source);
   const data = await api('/users?' + params.toString());
+  // 切换来源后，上一标签的在途响应不能覆盖当前标签的列表和空状态。
+  if (source !== accountSource) return;
   section.loaded = true;
   renderAccounts(data);
 }
@@ -1972,13 +2438,13 @@ $('subscriptions').addEventListener('click', (event) => {
 // silent=true 时（定时器）不重绘正在编辑的那一块，避免把输入框里的内容清掉。
 async function refresh(options = {}) {
   const silent = options.silent === true;
-  const tasks = [api('/overview').then(renderOverview)];
+  const tasks = [api('/overview').then(renderOverview), loadIdentityProviders()];
   if (state.tab === 'accounts') {
     if (!(silent && document.activeElement === $('userQuery'))) tasks.push(loadAccounts());
   } else if (state.tab === 'rooms') {
     tasks.push(loadRooms());
     if (currentRoomId) tasks.push(loadMembers(currentRoomId));
-  } else {
+  } else if (state.tab === 'plugins') {
     if (!silent) tasks.push(loadPlugins());
   }
   try {
@@ -2196,6 +2662,7 @@ $('setupPassword2').addEventListener('keydown', (e) => { if (e.key === 'Enter') 
 $('loginPassword').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('confirmLogin').click(); });
 $('newPassword3').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('confirmPassword').click(); });
 
+/* EXTERNAL_AUTH_SCRIPT */
 // 首屏：先画一版空骨架（登录之前也有内容，不会看到空白页）
 renderPlugins();
 boot();

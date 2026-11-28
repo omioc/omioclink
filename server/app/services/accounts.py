@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
-from app.db.models import User
+from app.db.models import ExternalIdentity, User
 
 __all__ = [
     "authenticate",
@@ -26,11 +26,20 @@ async def list_users(
     session: AsyncSession,
     *,
     query: str | None = None,
+    provider_id: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> Sequence[User]:
     """管理端用：列出账号，可按用户名/昵称模糊过滤。"""
     statement = select(User)
+    if provider_id is not None:
+        linked = select(ExternalIdentity.user_id)
+        if provider_id == "builtin":
+            statement = statement.where(User.id.not_in(linked))
+        else:
+            statement = statement.where(
+                User.id.in_(linked.where(ExternalIdentity.provider_id == provider_id))
+            )
     if query:
         pattern = f"%{query.strip()}%"
         statement = statement.where(
@@ -41,8 +50,17 @@ async def list_users(
     return result.scalars().all()
 
 
-async def count_users(session: AsyncSession, *, query: str | None = None) -> int:
+async def count_users(session: AsyncSession, *, query: str | None = None,
+                      provider_id: str | None = None) -> int:
     statement = select(func.count(User.id))
+    if provider_id is not None:
+        linked = select(ExternalIdentity.user_id)
+        if provider_id == "builtin":
+            statement = statement.where(User.id.not_in(linked))
+        else:
+            statement = statement.where(
+                User.id.in_(linked.where(ExternalIdentity.provider_id == provider_id))
+            )
     if query:
         pattern = f"%{query.strip()}%"
         statement = statement.where(

@@ -8,8 +8,9 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from app.api.deps import HubDep, SettingsDep
+from app.api.deps import HubDep, SessionDep, SettingsDep
 from app.schemas import ServerInfoResponse
+from app.services.external_auth import public_providers
 
 router = APIRouter(tags=["服务器"])
 
@@ -20,7 +21,7 @@ async def health(hub: HubDep) -> dict[str, Any]:
 
 
 @router.get("/server/info", response_model=ServerInfoResponse, summary="服务器能力与 ICE 配置")
-async def server_info(settings: SettingsDep) -> ServerInfoResponse:
+async def server_info(settings: SettingsDep, session: SessionDep) -> ServerInfoResponse:
     return ServerInfoResponse(
         name=settings.server_name,
         version=settings.version,
@@ -33,4 +34,5 @@ async def server_info(settings: SettingsDep) -> ServerInfoResponse:
         api_prefix=settings.api_prefix,
         allow_registration=settings.allow_registration,
         music_enabled=settings.music_enabled,
+        external_providers=await public_providers(session),
     )

@@ -439,13 +439,16 @@ async def list_users(
     hub: HubDep,
     _: AdminDep,
     query: str | None = Query(default=None, max_length=64),
+    provider_id: str | None = Query(default=None, alias="providerId", max_length=32),
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
 ) -> AdminUserListResponse:
-    users = await accounts.list_users(session, query=query, limit=limit, offset=offset)
+    users = await accounts.list_users(
+        session, query=query, provider_id=provider_id, limit=limit, offset=offset
+    )
     items = [_user_response(user, hub) for user in users]
     return AdminUserListResponse(
-        items=items, total=await accounts.count_users(session, query=query)
+        items=items, total=await accounts.count_users(session, query=query, provider_id=provider_id)
     )
 
 
@@ -560,7 +563,10 @@ async def serve_admin_page() -> HTMLResponse:
     """管理页本体（静态 HTML，不含任何密钥；密钥由页面交互时填）。"""
     if not ADMIN_PAGE_PATH.exists():  # pragma: no cover - 镜像里必然存在
         raise NotFoundError(t("admin.page_missing"), code="admin_page_missing")
-    return HTMLResponse(ADMIN_PAGE_PATH.read_text(encoding="utf-8"))
+    return HTMLResponse(ADMIN_PAGE_PATH.read_text(encoding="utf-8").replace(
+        "/* EXTERNAL_AUTH_SCRIPT */",
+        (ADMIN_PAGE_PATH.parent / "external-auth.js").read_text(encoding="utf-8"),
+    ))
 
 
 async def serve_admin_logo() -> Response:

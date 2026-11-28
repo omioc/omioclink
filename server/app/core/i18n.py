@@ -717,4 +717,375 @@ MESSAGES: Final[dict[str, dict[Locale, str]]] = {
         "ja": "サポートされていない再生モードです：{mode}",
         "ko": "지원하지 않는 재생 모드입니다: {mode}",
     },
+
+    # ---- 第三方身份源与浏览器授权 ----
+    "external.provider_in_use": {
+        "zh": "此身份源已有用户，不能更换身份命名空间；请新建身份源",
+        "en": "This provider has users; create a new provider to change its identity namespace",
+        "ja": (
+            "このプロバイダーにはユーザーが存在します；"
+            "識別方式を変更する場合は新規作成してください"
+        ),
+        "ko": (
+            "이 제공자에 사용자가 있습니다; 식별 "
+            "체계를 변경하려면 새 제공자를 만드세요"
+        ),
+    },
+    "external.secret_required": {
+        "zh": "此客户端认证方式需要 Client Secret",
+        "en": "This client authentication method requires a Client Secret",
+        "ja": "このクライアント認証方式には Client Secret が必要です",
+        "ko": "이 클라이언트 인증 방식에는 Client Secret이 필요합니다",
+    },
+    "external.provider_missing": {
+        "zh": "身份源不存在",
+        "en": "Identity provider not found",
+        "ja": "認証プロバイダーが見つかりません",
+        "ko": "인증 제공자를 찾을 수 없습니다",
+    },
+    "external.provider_has_users": {
+        "zh": "此身份源仍有用户；请停用身份源或先删除所属用户",
+        "en": "This provider still has users; disable the provider or delete its users first",
+        "ja": (
+            "このプロバイダーにはユーザーが残っています；プロバイ"
+            "ダーを無効にするか、先に所属ユーザーを削除してください"
+        ),
+        "ko": (
+            "이 제공자에 사용자가 남아 있습니다; "
+            "제공자를 비활성화하거나 먼저 소속 사용자를 삭제하세요"
+        ),
+    },
+    "external.rate_limited": {
+        "zh": "第三方登录请求过多；请稍后重试",
+        "en": "Too many third-party sign-in requests; try again later",
+        "ja": (
+            "外部ログインのリクエストが多すぎます"
+            "；しばらくしてから再試行してください"
+        ),
+        "ko": "외부 로그인 요청이 너무 많습니다; 잠시 후 다시 시도하세요",
+    },
+    "external.provider_unavailable": {
+        "zh": "无法读取身份源配置；请联系管理员检查发现地址和端点",
+        "en": (
+            "Unable to load provider settings; ask the "
+            "administrator to check discovery and endpoints"
+        ),
+        "ja": (
+            "プロバイダー設定を読み込めません；管理者にディスカバ"
+            "リー URL とエンドポイントの確認を依頼してください"
+        ),
+        "ko": (
+            "제공자 설정을 불러올 수 없습니다; "
+            "관리자에게 검색 URL과 엔드포인트 확인을 요청하세요"
+        ),
+    },
+    "external.session_invalid": {
+        "zh": "授权会话已失效",
+        "en": "Authorization session is no longer valid",
+        "ja": "認可セッションが無効です",
+        "ko": "인가 세션이 유효하지 않습니다",
+    },
+    "external.session_used": {
+        "zh": "授权会话已使用",
+        "en": "Authorization session has already been used",
+        "ja": "認可セッションは使用済みです",
+        "ko": "이미 사용된 인가 세션입니다",
+    },
+    "external.session_expired": {
+        "zh": "授权会话已过期；请在客户端重新登录",
+        "en": "Authorization session expired; sign in again from the client",
+        "ja": (
+            "認可セッションが期限切れです；クラ"
+            "イアントから再度ログインしてください"
+        ),
+        "ko": "인가 세션이 만료되었습니다; 클라이언트에서 다시 로그인하세요",
+    },
+    "external.browser_required": {
+        "zh": "请在发起登录的浏览器中完成授权",
+        "en": "Complete authorization in the browser where sign-in started",
+        "ja": "ログインを開始したブラウザーで認可を完了してください",
+        "ko": "로그인을 시작한 브라우저에서 인가를 완료하세요",
+    },
+    "external.config_changed": {
+        "zh": "身份源配置已变更；请重新登录",
+        "en": "Provider settings changed; sign in again",
+        "ja": "プロバイダー設定が変更されました；再度ログインしてください",
+        "ko": "제공자 설정이 변경되었습니다; 다시 로그인하세요",
+    },
+    "external.callback_used": {
+        "zh": "授权回调已使用",
+        "en": "Authorization callback has already been used",
+        "ja": "認可コールバックは使用済みです",
+        "ko": "이미 사용된 인가 콜백입니다",
+    },
+    "external.denied": {
+        "zh": "授权被拒绝",
+        "en": "Authorization was denied",
+        "ja": "認可が拒否されました",
+        "ko": "인가가 거부되었습니다",
+    },
+    "external.redirect_changed": {
+        "zh": "回调地址变更",
+        "en": "Callback URL changed",
+        "ja": "コールバック URL が変更されました",
+        "ko": "콜백 URL이 변경되었습니다",
+    },
+    "external.response_issuer": {
+        "zh": "授权响应 issuer 不匹配",
+        "en": "Authorization response issuer does not match",
+        "ja": "認可応答の issuer が一致しません",
+        "ko": "인가 응답의 issuer가 일치하지 않습니다",
+    },
+    "external.account_disabled": {
+        "zh": "账号已禁用",
+        "en": "Account is disabled",
+        "ja": "アカウントは無効です",
+        "ko": "비활성화된 계정입니다",
+    },
+    "external.callback_success": {
+        "zh": "授权完成；请返回 OmiocLink",
+        "en": "Authorization complete; return to OmiocLink",
+        "ja": "認可が完了しました；OmiocLink に戻ってください",
+        "ko": "인가가 완료되었습니다; OmiocLink로 돌아가세요",
+    },
+    "external.callback_failed": {
+        "zh": "登录未完成或账号不可用；请返回客户端重试",
+        "en": "Sign-in failed or the account is unavailable; return to the client and try again",
+        "ja": (
+            "ログインが未完了かアカウントが利用できませ"
+            "ん；クライアントに戻って再試行してください"
+        ),
+        "ko": (
+            "로그인이 완료되지 않았거나 계정을 사용할 수 "
+            "없습니다; 클라이언트로 돌아가 다시 시도하세요"
+        ),
+    },
+    "external.return_app": {
+        "zh": "返回 OmiocLink",
+        "en": "Return to OmiocLink",
+        "ja": "OmiocLink に戻る",
+        "ko": "OmiocLink로 돌아가기",
+    },
+    "external.login_expired": {
+        "zh": "第三方登录会话已失效",
+        "en": "Third-party sign-in session is no longer valid",
+        "ja": "外部ログインセッションが無効です",
+        "ko": "외부 로그인 세션이 유효하지 않습니다",
+    },
+    "external.login_failed": {
+        "zh": "第三方登录未完成；请重新尝试",
+        "en": "Third-party sign-in did not complete; try again",
+        "ja": "外部ログインが完了しませんでした；再試行してください",
+        "ko": "외부 로그인이 완료되지 않았습니다; 다시 시도하세요",
+    },
+    "external.completion_invalid": {
+        "zh": "浏览器返回凭证不匹配；请重新登录",
+        "en": "Browser return credential does not match; sign in again",
+        "ja": (
+            "ブラウザーからの戻り認証情報が一致"
+            "しません；再度ログインしてください"
+        ),
+        "ko": "브라우저 반환 자격 증명이 일치하지 않습니다; 다시 로그인하세요",
+    },
+    "external.account_unavailable": {
+        "zh": "账号不可用",
+        "en": "Account is unavailable",
+        "ja": "アカウントを利用できません",
+        "ko": "계정을 사용할 수 없습니다",
+    },
+    "external.result_used": {
+        "zh": "登录结果已领取",
+        "en": "Sign-in result has already been claimed",
+        "ja": "ログイン結果は取得済みです",
+        "ko": "이미 수신한 로그인 결과입니다",
+    },
+    "external.name_required": {
+        "zh": "名称不能为空",
+        "en": "Name must not be empty",
+        "ja": "名前を空欄にできません",
+        "ko": "이름은 비워 둘 수 없습니다",
+    },
+    "external.https_required": {
+        "zh": "{field} 需要 HTTPS 绝对地址；开发用 HTTP 需显式允许",
+        "en": "{field} requires an absolute HTTPS URL; explicitly allow HTTP for development",
+        "ja": (
+            "{field} には絶対 HTTPS URL "
+            "が必要です；開発用 HTTP は明示的に許可してください"
+        ),
+        "ko": (
+            "{field}에는 HTTPS 절대 URL이 "
+            "필요합니다; 개발용 HTTP는 명시적으로 허용하세요"
+        ),
+    },
+    "external.callback_path": {
+        "zh": "回调路径必须以 /auth/external/callback 结尾，且不含查询参数",
+        "en": "Callback path must end in /auth/external/callback and contain no query parameters",
+        "ja": (
+            "コールバックパスは "
+            "/auth/external/callback で終わり、クエリパラメーターを含めないでください"
+        ),
+        "ko": (
+            "콜백 경로는 "
+            "/auth/external/callback으로 끝나야 하며 쿼리 매개변수를 포함할 수 없습니다"
+        ),
+    },
+    "external.oidc_required": {
+        "zh": "OIDC 需要 issuer 和 openid scope",
+        "en": "OIDC requires an issuer and the openid scope",
+        "ja": "OIDC には issuer と openid scope が必要です",
+        "ko": "OIDC에는 issuer와 openid scope가 필요합니다",
+    },
+    "external.oidc_subject": {
+        "zh": "OIDC 身份标识必须使用 sub",
+        "en": "OIDC must use sub as the user identifier",
+        "ja": "OIDC のユーザー識別子には sub を使用してください",
+        "ko": "OIDC 사용자 식별자는 sub를 사용해야 합니다",
+    },
+    "external.oauth_endpoints": {
+        "zh": "OAuth2 需要授权、令牌和用户信息端点",
+        "en": "OAuth2 requires authorization, token and UserInfo endpoints",
+        "ja": "OAuth2 には認可、トークン、ユーザー情報のエンドポイントが必要です",
+        "ko": "OAuth2에는 인가, 토큰 및 사용자 정보 엔드포인트가 필요합니다",
+    },
+    "external.auth_override": {
+        "zh": "附加授权参数不能覆盖协议安全字段",
+        "en": "Additional authorization parameters cannot override protocol security fields",
+        "ja": "追加の認可パラメーターでセキュリティ項目を上書きできません",
+        "ko": "추가 인가 매개변수는 프로토콜 보안 필드를 덮어쓸 수 없습니다",
+    },
+    "external.token_override": {
+        "zh": "附加令牌参数不能覆盖协议安全字段",
+        "en": "Additional token parameters cannot override protocol security fields",
+        "ja": "追加のトークンパラメーターでセキュリティ項目を上書きできません",
+        "ko": "추가 토큰 매개변수는 프로토콜 보안 필드를 덮어쓸 수 없습니다",
+    },
+    "external.headers_override": {
+        "zh": "附加请求头不能覆盖认证或传输字段",
+        "en": "Additional headers cannot override authentication or transport fields",
+        "ja": "追加ヘッダーで認証や転送の項目を上書きできません",
+        "ko": "추가 요청 헤더는 인증 또는 전송 필드를 덮어쓸 수 없습니다",
+    },
+    "external.provider_disabled": {
+        "zh": "此第三方登录未开启",
+        "en": "This third-party sign-in provider is disabled",
+        "ja": "この外部ログインは無効です",
+        "ko": "이 외부 로그인 제공자는 비활성화되어 있습니다",
+    },
+    "external.response_large": {
+        "zh": "第三方响应过大",
+        "en": "Provider response is too large",
+        "ja": "プロバイダーの応答が大きすぎます",
+        "ko": "제공자 응답이 너무 큽니다",
+    },
+    "external.response_json": {
+        "zh": "第三方响应不是 JSON 对象",
+        "en": "Provider response is not a JSON object",
+        "ja": "プロバイダーの応答は JSON オブジェクトではありません",
+        "ko": "제공자 응답이 JSON 객체가 아닙니다",
+    },
+    "external.discovery_issuer": {
+        "zh": "发现文档中的 issuer 与配置不一致",
+        "en": "Discovery issuer does not match the configured issuer",
+        "ja": "ディスカバリー文書の issuer が設定と一致しません",
+        "ko": "검색 문서의 issuer가 설정과 일치하지 않습니다",
+    },
+    "external.oidc_endpoints": {
+        "zh": "OIDC 缺少授权、令牌或 JWKS 端点",
+        "en": "OIDC is missing an authorization, token or JWKS endpoint",
+        "ja": "OIDC の認可、トークン、または JWKS エンドポイントが不足しています",
+        "ko": "OIDC 인가, 토큰 또는 JWKS 엔드포인트가 누락되었습니다",
+    },
+    "external.id_token_missing": {
+        "zh": "OIDC 缺少 ID Token",
+        "en": "OIDC response is missing an ID Token",
+        "ja": "OIDC 応答に ID Token がありません",
+        "ko": "OIDC 응답에 ID Token이 없습니다",
+    },
+    "external.algorithm_invalid": {
+        "zh": "ID Token 签名算法不允许",
+        "en": "ID Token signing algorithm is not allowed",
+        "ja": "ID Token の署名アルゴリズムは許可されていません",
+        "ko": "허용되지 않는 ID Token 서명 알고리즘입니다",
+    },
+    "external.signing_key": {
+        "zh": "无法唯一确定 ID Token 签名密钥",
+        "en": "Unable to uniquely identify the ID Token signing key",
+        "ja": "ID Token の署名キーを一意に特定できません",
+        "ko": "ID Token 서명 키를 하나로 식별할 수 없습니다",
+    },
+    "external.nonce_invalid": {
+        "zh": "ID Token 身份或 nonce 不合法",
+        "en": "ID Token subject or nonce is invalid",
+        "ja": "ID Token の主体または nonce が無効です",
+        "ko": "ID Token의 사용자 식별자 또는 nonce가 유효하지 않습니다",
+    },
+    "external.azp_invalid": {
+        "zh": "ID Token azp 不匹配",
+        "en": "ID Token azp does not match",
+        "ja": "ID Token の azp が一致しません",
+        "ko": "ID Token의 azp가 일치하지 않습니다",
+    },
+    "external.at_hash_unsupported": {
+        "zh": "当前算法不支持 at_hash 校验",
+        "en": "The selected algorithm does not support at_hash validation",
+        "ja": "選択したアルゴリズムでは at_hash を検証できません",
+        "ko": "선택한 알고리즘은 at_hash 검증을 지원하지 않습니다",
+    },
+    "external.at_hash_invalid": {
+        "zh": "ID Token at_hash 不匹配",
+        "en": "ID Token at_hash does not match",
+        "ja": "ID Token の at_hash が一致しません",
+        "ko": "ID Token의 at_hash가 일치하지 않습니다",
+    },
+    "external.access_token_missing": {
+        "zh": "缺少 Access Token",
+        "en": "Access Token is missing",
+        "ja": "Access Token がありません",
+        "ko": "Access Token이 없습니다",
+    },
+    "external.access_token_type": {
+        "zh": "不支持此 Access Token 类型",
+        "en": "This Access Token type is not supported",
+        "ja": "この Access Token の種類には対応していません",
+        "ko": "지원되지 않는 Access Token 유형입니다",
+    },
+    "external.userinfo_subject": {
+        "zh": "UserInfo 与 ID Token 的 sub 不一致",
+        "en": "UserInfo sub does not match the ID Token sub",
+        "ja": "UserInfo と ID Token の sub が一致しません",
+        "ko": "UserInfo와 ID Token의 sub가 일치하지 않습니다",
+    },
+    "external.subject_missing": {
+        "zh": "缺少有效的稳定用户标识",
+        "en": "A valid stable user identifier is missing",
+        "ja": "有効な永続ユーザー識別子がありません",
+        "ko": "유효한 고정 사용자 식별자가 없습니다",
+    },
+    "external.identity_missing": {
+        "zh": "第三方账号关联不存在",
+        "en": "External account association not found",
+        "ja": "外部アカウントの関連付けが見つかりません",
+        "ko": "외부 계정 연결을 찾을 수 없습니다",
+    },
+    "external.return_required": {
+        "zh": "第三方登录需要客户端返回地址",
+        "en": "Third-party sign-in requires a client return URL",
+        "ja": "外部ログインにはクライアントへの戻り URL が必要です",
+        "ko": "외부 로그인에는 클라이언트 반환 URL이 필요합니다",
+    },
+    "external.return_invalid": {
+        "zh": "客户端返回地址只允许本机回环或 OmiocLink 协议",
+        "en": "Client return URL must use loopback or the OmiocLink scheme",
+        "ja": (
+            "クライアントへの戻り URL "
+            "はループバックまたは OmiocLink スキームのみ使用可能です"
+        ),
+        "ko": "클라이언트 반환 URL은 루프백 또는 OmiocLink 스킴만 허용됩니다",
+    },
+    "external.config_field": {
+        "zh": "配置字段 {field} 不合法；请检查类型、格式和长度",
+        "en": "Invalid configuration field {field}; check its type, format and length",
+        "ja": "設定項目 {field} が不正です；型、形式、長さを確認してください",
+        "ko": "설정 필드 {field}가 올바르지 않습니다; 유형, 형식 및 길이를 확인하세요",
+    },
 }

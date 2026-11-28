@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api import auth, avatars, friends, meta, music, rooms
+from app.api import auth, avatars, external_auth, friends, meta, music, rooms
 
 api_router = APIRouter()
 api_router.include_router(meta.router)
@@ -11,5 +11,6 @@ api_router.include_router(avatars.router)
 api_router.include_router(rooms.router)
 api_router.include_router(friends.router)
 api_router.include_router(music.router)
+api_router.include_router(external_auth.router)
 
 __all__ = ["api_router"]
