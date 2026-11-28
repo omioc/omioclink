@@ -34,6 +34,18 @@ OAuth2 does not standardize identity claims; configure a trusted UserInfo API re
 
 ## Accounts and sessions
 
+### Subaccount management
+
+Enable Authorize subaccounts in the provider's shield permissions dialog and set the limit per main account; access is off by default and the initial limit is 1; 0 prevents new accounts, disabled accounts still count, and lowering the limit keeps existing accounts
+
+Visit `/accounts` or select Open subaccount management in the permissions dialog; anonymous visitors see enabled external providers; only external main accounts can authenticate, while local users, subaccounts and client JWTs cannot access the management API; owners can search paginated lists, create accounts, edit display names, reset passwords, enable, disable and delete their own children; usernames are globally unique and immutable; children use normal username/password client sign-in independently of local registration
+
+Administrators can expand a main account under its provider to page through, disable or delete its children; owners cannot re-enable children disabled by an administrator; deleting a main account removes its children and their rooms and relationships; disabling subaccount permission, the provider, external login or the parent blocks child sign-in and disconnects online children; each child independently inherits its provider's room limits
+
+The browser uses a separate eight-hour HttpOnly cookie session and CSRF checks for mutations; callbacks carry neither application JWTs nor client polling secrets in URLs; authorization first opens the management page, then requests opening OmiocLink; desktop browsers send a loopback notification after confirmation and Android uses the system app protocol prompt; Open OmiocLink remains available if the browser blocks the return; actual behavior depends on browser permissions
+
+Reverse proxies must forward `/accounts` and `/accounts/*` under the API prefix in addition to authentication routes; the public callback domain and client must reach the same server; restart after deployment to create the new tables and upgrade provider permission fields
+
 - The local registration switch only affects local users; first-time third-party sign-in creates a separate account automatically
 - Identity is determined by provider ID and stable user ID; local accounts and different providers are never merged automatically, even with matching names or email addresses
 - User management always includes Local users; each enabled provider gets a tab named after it when the global switch is on; existing disable / delete actions work for these users too

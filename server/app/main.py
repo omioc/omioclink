@@ -25,6 +25,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.admin import router as admin_router
 from app.api.admin import serve_admin_logo, serve_admin_page
 from app.api.router import api_router
+from app.api.subaccounts import page as subaccounts_page
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.core.i18n import LocaleMiddleware, parse_accept_language, t
@@ -142,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # 管理台常开：/admin 与 /api/v1/admin/* 一直都在，第一次打开时由页面引导设置管理员密码
     app.include_router(admin_router, prefix=resolved.api_prefix)
+    app.add_api_route("/accounts", subaccounts_page, methods=["GET"], include_in_schema=False)
     app.add_api_route(
         "/admin",
         serve_admin_page,

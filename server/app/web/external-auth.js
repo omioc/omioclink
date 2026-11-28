@@ -5,6 +5,60 @@ let externalEnabled = false;
 let editingProvider = null;
 let roomLimitsProvider = null;
 let providersLoading = null;
+const expandedSubaccounts = new Set();
+const subaccountOffsets = new Map();
+
+function bindSubaccountExpansions() {
+  $('users').querySelectorAll('[data-expand-children]').forEach(button => {
+    const id = button.dataset.expandChildren;
+    let offset = subaccountOffsets.get(id) || 0;
+    const container = $('users').querySelector(`[data-children="${id}"]`);
+    const row = $('users').querySelector(`[data-children-row="${id}"]`);
+    const load = async () => {
+      const data = await api(`/users/${id}/subaccounts?limit=100&offset=${offset}`);
+      if (!container.isConnected) return;
+      if (offset && offset >= data.total) {
+        offset = Math.max(0, offset - 100); subaccountOffsets.set(id, offset); return load();
+      }
+      container.innerHTML = data.items.length ? `<table><tbody>${data.items.map(user => `<tr>
+        <td><span class="uid num">#${user.id}</span>${esc(user.username)}</td><td>${esc(user.displayName)}</td>
+        <td>${esc(t(user.disabled ? 'userDisabled' : user.online ? 'userOnline' : 'userOffline'))}</td>
+        <td class="actions"><button class="icon-action" data-child-toggle="${user.id}" data-disabled="${user.disabled}" title="${esc(t(user.disabled ? 'userEnableTitle' : 'userDisableTitle'))}">${user.disabled ? ICON.check : ICON.ban}</button>
+        <button class="icon-action danger" data-child-delete="${user.id}" title="${esc(t('userDeleteTitle'))}">${ICON.trash}</button></td></tr>`).join('')}</tbody></table>
+        <div class="actions"><button data-child-page="previous" ${offset === 0 ? 'disabled' : ''}>‹</button><span>${offset + 1}–${offset + data.items.length} / ${data.total}</span><button data-child-page="next" ${offset + 100 >= data.total ? 'disabled' : ''}>›</button></div>`
+        : `<div class="empty">${esc(t('idpSubaccountEmpty'))}</div>`;
+    };
+    button.onclick = async () => {
+      row.hidden = !row.hidden; button.setAttribute('aria-expanded', String(!row.hidden));
+      if (row.hidden) expandedSubaccounts.delete(id); else expandedSubaccounts.add(id);
+      if (!row.hidden) { try { await load(); } catch (_) { /* api 已显示错误 */ } }
+    };
+    container.onclick = async event => {
+      const toggle = event.target.closest('[data-child-toggle]');
+      const remove = event.target.closest('[data-child-delete]');
+      const page = event.target.closest('[data-child-page]');
+      try {
+        if (page) {
+          offset = Math.max(0, offset + (page.dataset.childPage === 'next' ? 100 : -100));
+          subaccountOffsets.set(id, offset); await load(); return;
+        }
+        if (toggle) {
+          const disabled = toggle.dataset.disabled !== 'true';
+          if (!confirm(t(disabled ? 'userDisableConfirm' : 'userEnableConfirm', {id: toggle.dataset.childToggle}))) return;
+          await api('/users/' + toggle.dataset.childToggle, {method: 'PATCH', body: JSON.stringify({disabled})});
+        } else if (remove) {
+          if (!confirm(t('userDeleteConfirm', {id: remove.dataset.childDelete}))) return;
+          await api('/users/' + remove.dataset.childDelete, {method: 'DELETE'});
+        } else return;
+        await load();
+      } catch (_) { /* api 已显示错误 */ }
+    };
+    // 管理台定时刷新会重画父列表，保留展开和分页，避免刚打开又被自动折叠。
+    if (expandedSubaccounts.has(id)) {
+      row.hidden = false; button.setAttribute('aria-expanded', 'true'); load().catch(() => {});
+    }
+  });
+}
 
 const providerFields = [
   ['name', 'idpFieldName', 'text', ''], ['iconUrl', 'idpFieldIcon', 'url', ''],
@@ -458,6 +512,10 @@ function editProviderRoomLimits(provider) {
   $('providerRoomLimitsTitle').textContent = t('idpRoomLimitsTitle', {name: provider.name});
   $('providerPrivateRoomLimit').value = String(provider.roomLimits?.privateRooms ?? 1);
   $('providerPublicRoomLimit').value = String(provider.roomLimits?.publicRooms ?? 2);
+  $('providerSubaccountsEnabled').checked = provider.subaccounts?.enabled ?? false;
+  $('providerSubaccountLimit').value = String(provider.subaccounts?.limit ?? 1);
+  $('providerSubaccountLimitField').hidden = !$('providerSubaccountsEnabled').checked;
+  $('providerPortalLink').href = API.replace(/\/admin$/, '') + '/accounts';
   $('providerRoomLimitsError').textContent = '';
   delete $('providerRoomLimitsError').dataset.i18n;
   $('providerRoomLimitsDialog').showModal();
@@ -465,13 +523,19 @@ function editProviderRoomLimits(provider) {
   $('providerPrivateRoomLimit').focus({preventScroll: true});
 }
 $('providerRoomLimitsClose').onclick = () => $('providerRoomLimitsDialog').close();
+$('providerSubaccountsEnabled').onchange = () => {
+  $('providerSubaccountLimitField').hidden = !$('providerSubaccountsEnabled').checked;
+};
 $('providerRoomLimitsForm').onsubmit = async event => {
   event.preventDefault();
   if ($('providerRoomLimitsSave').disabled || !roomLimitsProvider) return;
   const privateRooms = Number($('providerPrivateRoomLimit').value);
   const publicRooms = Number($('providerPublicRoomLimit').value);
-  if (![privateRooms, publicRooms].every(value => Number.isInteger(value) && value >= 0 && value <= 2147483647) ||
-      !$('providerPrivateRoomLimit').value.trim() || !$('providerPublicRoomLimit').value.trim()) {
+  const subaccountsEnabled = $('providerSubaccountsEnabled').checked;
+  const subaccountLimit = Number($('providerSubaccountLimit').value);
+  if (![privateRooms, publicRooms, subaccountLimit].every(value => Number.isInteger(value) && value >= 0 && value <= 2147483647) ||
+      !$('providerPrivateRoomLimit').value.trim() || !$('providerPublicRoomLimit').value.trim() ||
+      !$('providerSubaccountLimit').value.trim()) {
     $('providerRoomLimitsError').dataset.i18n = 'idpRoomLimitsInvalid';
     $('providerRoomLimitsError').textContent = t('idpRoomLimitsInvalid');
     return;
@@ -482,7 +546,7 @@ $('providerRoomLimitsForm').onsubmit = async event => {
   delete $('providerRoomLimitsError').dataset.i18n;
   try {
     const updated = await api('/identity-providers/' + providerId + '/room-limits', {
-      method: 'PUT', body: JSON.stringify({privateRooms, publicRooms}),
+      method: 'PUT', body: JSON.stringify({privateRooms, publicRooms, subaccountsEnabled, subaccountLimit}),
     });
     identityProviders = identityProviders.map(provider => provider.id === updated.id ? updated : provider);
     renderIdentityProviders();

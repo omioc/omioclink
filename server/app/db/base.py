@@ -24,6 +24,10 @@ _COLUMN_UPGRADES: Final[tuple[tuple[str, str, str], ...]] = (
     ("users", "disabled", "BOOLEAN NOT NULL DEFAULT 0"),
     ("identity_providers", "private_room_limit", "INTEGER NOT NULL DEFAULT 1"),
     ("identity_providers", "public_room_limit", "INTEGER NOT NULL DEFAULT 2"),
+    ("identity_providers", "subaccounts_enabled", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("identity_providers", "subaccount_limit", "INTEGER NOT NULL DEFAULT 1"),
+    ("external_logins", "purpose", "VARCHAR(16) NOT NULL DEFAULT 'client'"),
+    ("subaccounts", "admin_disabled", "BOOLEAN NOT NULL DEFAULT 0"),
 )
 
 

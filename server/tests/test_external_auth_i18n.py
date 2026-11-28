@@ -59,8 +59,12 @@ def test_browser_callback_language(client: TestClient, monkeypatch: pytest.Monke
     response = client.get(CALLBACK, params=params, headers={"Accept-Language": locale})
     assert response.status_code == 200
     assert f'lang="{locale}"' in response.text
-    assert t("external.callback_success" if success else "external.callback_failed", locale=locale) in response.text
-    assert t("external.return_app", locale=locale) in response.text
+    if success:
+        assert response.url.path == BASE + "/accounts"
+        assert t("sub.title", locale=locale) in response.text
+    else:
+        assert t("external.callback_failed", locale=locale) in response.text
+        assert t("sub.title", locale=locale) in response.text
     assert response.headers["content-language"] == locale
 
 

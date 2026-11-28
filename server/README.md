@@ -22,6 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/omioc/omioclink/main/deploy/install
 
 - 默认装到 `/opt/omioc_server`（`--dir` 可改），全程日志在 `<安装目录>/deploy-<日期>.log`
 - 幂等：中断或换参数后重跑同一条命令即可，已完成的步骤自动跳过（`.env` 不覆盖、密钥不重生）
+- 升级先校验配置并拉取镜像，成功后才停止旧容器；配置或拉取失败会保留旧服务，数据卷继续复用，新增表和字段在启动时自动升级
 
 ---
 
@@ -274,3 +275,5 @@ uv run mypy                  # 类型检查（strict）
 ## 第三方登录
 
 管理台配置、多身份源接入与客户端浏览器授权，请参阅 [第三方登录接入说明](THIRD_PARTY_LOGIN.md)
+
+子账号管理入口为 `/accounts`，仅第三方主账号可登录；子账号开关及每主账号数量在身份源授权弹窗设置，默认关闭、数量默认 1；部署后重启服务升级数据库；反向代理同时转发 `/accounts` 和 API 前缀下的 `/accounts/*`

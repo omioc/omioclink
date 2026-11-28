@@ -11,7 +11,7 @@ from app.core.config import Settings
 from app.core.errors import ForbiddenError
 from app.core.i18n import t
 from app.core.security import hash_password
-from app.db.models import ExternalIdentity, IdentityProvider, Room, RoomMembership, User
+from app.db.models import ExternalIdentity, IdentityProvider, Room, RoomMembership, SubAccount, User
 from app.signaling.state import RoomRecord
 
 __all__ = [
@@ -55,6 +55,10 @@ async def _check_room_limit(
     provider_id = await session.scalar(
         select(ExternalIdentity.provider_id).where(ExternalIdentity.user_id == owner_id)
     )
+    if provider_id is None:
+        provider_id = await session.scalar(select(ExternalIdentity.provider_id).join(
+            SubAccount, SubAccount.parent_id == ExternalIdentity.user_id
+        ).where(SubAccount.user_id == owner_id))
     if provider_id is None:
         return
     # 先取得用户写锁，再计数；与建房/类型变更在同一事务提交，避免并发请求超额。

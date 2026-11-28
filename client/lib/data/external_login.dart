@@ -195,7 +195,8 @@ class ExternalLoginFlow {
           request.response.statusCode = valid ? 200 : 404;
           request.response.headers.set('Cache-Control', 'no-store');
           request.response.headers.contentType = ContentType.text;
-          request.response.write(valid ? appL10n.externalLoginComplete : appL10n.externalReturnInvalid);
+          // 浏览器保留子账号管理页；本机回环只向隐藏帧确认，不再展示完成说明。
+          if (!valid) request.response.write(appL10n.externalReturnInvalid);
           await request.response.close();
           if (valid) await _focus();
         });

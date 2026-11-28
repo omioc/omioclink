@@ -3,12 +3,13 @@
 import base64
 import hashlib
 import json
-import re
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import httpx2 as httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -23,6 +24,41 @@ from tests.conftest import admin_login, auth_headers, make_settings, register_us
 BASE = "/api/v1"
 ADMIN = BASE + "/admin/identity-providers"
 CALLBACK = BASE + "/auth/external/callback"
+
+
+async def test_upstream_body_limit_aborts_stream_and_closes_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    class LargeBody(httpx.AsyncByteStream):
+        read_count = 0
+        closed = False
+
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            for _ in range(20):
+                self.read_count += 1
+                yield b"x" * (256 * 1024)
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    stream = LargeBody()
+    original = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=stream))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original(transport=transport, **kwargs))
+    with pytest.raises(ValueError):
+        await service.request_json("GET", "https://issuer.example/userinfo")
+    assert stream.read_count == 5
+    assert stream.closed
+
+
+@pytest.mark.parametrize("body, valid", [(b'{"sub":"user"}', True), (b'[]', False), (b'broken', False)])
+async def test_upstream_stream_json_validation(monkeypatch: pytest.MonkeyPatch, body: bytes, valid: bool) -> None:
+    original = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original(transport=transport, **kwargs))
+    if valid:
+        assert await service.request_json("GET", "https://issuer.example/userinfo") == {"sub": "user"}
+    else:
+        with pytest.raises(ValueError):
+            await service.request_json("GET", "https://issuer.example/userinfo")
 
 
 def provider_payload(**changes: Any) -> dict[str, Any]:
@@ -58,9 +94,9 @@ def poll(client: TestClient, flow: dict) -> Any:
 
 def finish(client: TestClient, flow: dict, query: dict, code: str = "code") -> Any:
     response = client.get(CALLBACK, params={"state": query["state"][0], "code": code})
-    match = re.search(r"const u=(.*?);const a=", response.text)
-    if match:
-        flow["completion"] = parse_qs(urlsplit(json.loads(match[1])).query)["completion"][0]
+    status = client.get(BASE + "/accounts/session")
+    if status.status_code == 200 and status.json()["clientReturn"]:
+        flow["completion"] = parse_qs(urlsplit(status.json()["clientReturn"]).query)["completion"][0]
     return response
 
 

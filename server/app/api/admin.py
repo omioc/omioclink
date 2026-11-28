@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from fastapi.responses import HTMLResponse
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,7 +55,7 @@ from app.core.security import (
     password_fingerprint,
     verify_password,
 )
-from app.db.models import AdminAccount, User
+from app.db.models import AdminAccount, ExternalWebSession, SubAccount, User
 from app.schemas import (
     AdminActionResult,
     AdminKickRequest,
@@ -509,10 +510,17 @@ async def update_user(
     _: AdminDep,
 ) -> AdminUserResponse:
     user = await _get_user_or_404(session, user_id)
+    child = await session.get(SubAccount, user.id)
+    if child is not None:
+        child.admin_disabled = payload.disabled
     await accounts.set_user_disabled(session, user, disabled=payload.disabled)
     if payload.disabled:
+        await session.execute(
+            delete(ExternalWebSession).where(ExternalWebSession.user_id == user.id)
+        )
         # 禁用要立刻生效：已签发的令牌会在校验侧被拒，在线会话在这里踢掉
-        await hub.kick_user(user.id, reason="account_disabled")
+        for related_id in await accounts.family_ids(session, user.id):
+            await hub.kick_user(related_id, reason="account_disabled")
     return _user_response(user, hub)
 
 
@@ -525,14 +533,16 @@ async def delete_user(
     user_id: int, session: SessionDep, hub: HubDep, _: AdminDep
 ) -> Response:
     user = await _get_user_or_404(session, user_id)
+    family = await accounts.family_ids(session, user.id)
 
     # 先解散他名下的活跃房间：房间里的人会被通知到；否则库里的房间没了，
     # 内存里的房间还挂着人，成员会一直以为自己在通话中
     for room in list(hub.state.live_rooms()):
-        if room.owner_id == user.id:
+        if room.owner_id in family:
             await hub.close_room(room.room_id, reason="owner_deleted")
 
-    await hub.kick_user(user.id, reason="account_deleted")
+    for related_id in family:
+        await hub.kick_user(related_id, reason="account_deleted")
     # 房间 / 进房历史 / 好友关系靠外键 ON DELETE CASCADE 一并清理
     await accounts.delete_user(session, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

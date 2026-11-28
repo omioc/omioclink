@@ -703,6 +703,11 @@
       <div class="field"><label for="providerPrivateRoomLimit" data-i18n="idpPrivateRoomLimit">每用户私密房间上限</label><input type="number" id="providerPrivateRoomLimit" min="0" max="2147483647" step="1" value="1" required autofocus></div>
       <div class="field"><label for="providerPublicRoomLimit" data-i18n="idpPublicRoomLimit">每用户公开房间上限</label><input type="number" id="providerPublicRoomLimit" min="0" max="2147483647" step="1" value="2" required></div>
     </div>
+    <div class="grid-form" style="margin-top:20px">
+      <label class="switch"><input type="checkbox" id="providerSubaccountsEnabled"><span class="track"></span><span data-i18n="idpSubaccountsEnabled">授权子账号</span></label>
+      <div class="field" id="providerSubaccountLimitField" hidden><label for="providerSubaccountLimit" data-i18n="idpSubaccountLimit">每个主账号的子账号上限</label><input type="number" id="providerSubaccountLimit" min="0" max="2147483647" step="1" value="1"></div>
+      <a id="providerPortalLink" href="/accounts" target="_blank" rel="noopener" data-i18n="idpSubaccountManage">打开子账号管理</a>
+    </div>
     <div class="form-error" id="providerRoomLimitsError" role="alert"></div>
     <div class="foot"><button type="button" id="providerRoomLimitsClose" data-i18n="commonCancel">取消</button><button type="submit" class="primary" id="providerRoomLimitsSave" data-i18n="commonSave">保存</button></div>
     <div class="provider-tooltip" id="providerRoomLimitsTooltip" role="tooltip" hidden></div>
@@ -851,6 +856,12 @@ const I18N = {
     idpDisabled: "已停用",
     idpEdit: "编辑",
     idpAuthorize: "授权",
+    idpSubaccountsEnabled: "授权子账号",
+    idpSubaccountLimit: "每个主账号的子账号上限",
+    idpSubaccounts: "子账号",
+    idpSubaccountEmpty: "此主账号暂无子账号",
+    idpSubaccountDeleteWarning: "删除主账号会同时删除其全部子账号及所属房间",
+    idpSubaccountManage: "打开子账号管理",
     idpRoomLimits: "房间授权",
     idpRoomLimitsTitle: "房间授权 · {name}",
     idpPrivateRoomLimit: "每用户私密房间上限",
@@ -1093,6 +1104,12 @@ const I18N = {
     idpDisabled: "Disabled",
     idpEdit: "Edit",
     idpAuthorize: "Authorize",
+    idpSubaccountsEnabled: "Authorize subaccounts",
+    idpSubaccountLimit: "Subaccounts per main account",
+    idpSubaccounts: "Subaccounts",
+    idpSubaccountEmpty: "This main account has no subaccounts",
+    idpSubaccountDeleteWarning: "Deleting the main account also deletes all its subaccounts and their rooms",
+    idpSubaccountManage: "Open subaccount management",
     idpRoomLimits: "Room permissions",
     idpRoomLimitsTitle: "Room permissions · {name}",
     idpPrivateRoomLimit: "Private rooms per user",
@@ -1335,6 +1352,12 @@ const I18N = {
     idpDisabled: "無効",
     idpEdit: "編集",
     idpAuthorize: "権限設定",
+    idpSubaccountsEnabled: "サブアカウントを許可",
+    idpSubaccountLimit: "メインアカウントごとの上限",
+    idpSubaccounts: "サブアカウント",
+    idpSubaccountEmpty: "このメインアカウントにサブアカウントはありません",
+    idpSubaccountDeleteWarning: "メインアカウントの削除は全サブアカウントと所有ルームも削除します",
+    idpSubaccountManage: "サブアカウント管理を開く",
     idpRoomLimits: "ルーム権限",
     idpRoomLimitsTitle: "ルーム権限 · {name}",
     idpPrivateRoomLimit: "ユーザーごとの非公開ルーム上限",
@@ -1577,6 +1600,12 @@ const I18N = {
     idpDisabled: "비활성",
     idpEdit: "편집",
     idpAuthorize: "권한 설정",
+    idpSubaccountsEnabled: "하위 계정 허용",
+    idpSubaccountLimit: "주 계정당 하위 계정 한도",
+    idpSubaccounts: "하위 계정",
+    idpSubaccountEmpty: "이 주 계정에 하위 계정이 없습니다",
+    idpSubaccountDeleteWarning: "주 계정을 삭제하면 모든 하위 계정과 소유 방도 삭제됩니다",
+    idpSubaccountManage: "하위 계정 관리 열기",
     idpRoomLimits: "방 권한",
     idpRoomLimitsTitle: "방 권한 · {name}",
     idpPrivateRoomLimit: "사용자당 비공개 방 한도",
@@ -2251,7 +2280,7 @@ function renderAccounts(data) {
         <th scope="col" class="hide-md">${esc(t('colCreatedAt'))}</th><th scope="col" class="actions">${esc(t('colActions'))}</th>
       </tr></thead><tbody>${data.items.map((u) => `
       <tr>
-        <td><span class="uid num">#${u.id}</span><span class="strong">${esc(u.username)}</span></td>
+        <td>${accountSource !== 'builtin' ? `<button class="icon-action" data-expand-children="${u.id}" aria-expanded="false" title="${esc(t('idpSubaccounts'))}" aria-label="${esc(t('idpSubaccounts'))}">⌄</button>` : ''}<span class="uid num">#${u.id}</span><span class="strong">${esc(u.username)}</span></td>
         <td>${esc(u.displayName || '—')}</td>
         <td>${u.disabled
           ? `<span class="pill off">${esc(t('userDisabled'))}</span>`
@@ -2261,7 +2290,7 @@ function renderAccounts(data) {
           <button class="icon-action${u.disabled ? ' accent' : ''}" data-toggle="${u.id}" data-disabled="${u.disabled}" title="${t(u.disabled ? 'userEnableTitle' : 'userDisableTitle')}">${u.disabled ? ICON.check : ICON.ban}</button>
           <button class="icon-action danger" data-delete="${u.id}" title="${t('userDeleteTitle')}">${ICON.trash}</button>
         </td>
-      </tr>`).join('')}</tbody></table>`;
+      </tr>${accountSource !== 'builtin' ? `<tr data-children-row="${u.id}" hidden><td colspan="5"><div data-children="${u.id}"></div></td></tr>` : ''}`).join('')}</tbody></table>`;
   }
   $('usersSummary').textContent = section.query
     ? t('accountsSummarySearch', { q: section.query, n: section.total })
@@ -2271,6 +2300,7 @@ function renderAccounts(data) {
 }
 
 function bindAccountActions() {
+  bindSubaccountExpansions();
   $('users').querySelectorAll('[data-toggle]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const id = Number(btn.dataset.toggle);
@@ -2287,7 +2317,9 @@ function bindAccountActions() {
   $('users').querySelectorAll('[data-delete]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const id = Number(btn.dataset.delete);
-      if (!confirm(t('userDeleteConfirm', { id }) + '\n\n' + t('userDeleteWarning'))) return;
+      const warning = accountSource === 'builtin' ? t('userDeleteWarning') :
+        t('userDeleteWarning') + '\n' + t('idpSubaccountDeleteWarning');
+      if (!confirm(t('userDeleteConfirm', { id }) + '\n\n' + warning)) return;
       await api('/users/' + id, { method: 'DELETE' });
       banner(t('userDeleted', { id }), true);
       await refresh();

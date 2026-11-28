@@ -3,7 +3,7 @@
 import json
 import secrets
 import time
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -17,7 +17,14 @@ from app.api.deps import HubDep, LoginLimitsDep, SessionDep, SettingsDep
 from app.core.errors import ConflictError, ForbiddenError, UnauthorizedError, ValidationError
 from app.core.i18n import get_current_locale, t
 from app.core.ratelimit import client_ip
-from app.db.models import ExternalAuthSettings, ExternalIdentity, ExternalLogin, IdentityProvider
+from app.db.models import (
+    ExternalAuthSettings,
+    ExternalIdentity,
+    ExternalLogin,
+    ExternalWebSession,
+    IdentityProvider,
+    SubAccount,
+)
 from app.schemas import TokenResponse
 from app.services import accounts, logins
 from app.services import external_auth as service
@@ -32,6 +39,7 @@ class Toggle(service.ExternalAuthModel):
 
 class Start(service.ExternalAuthModel):
     return_uri: str = Field(default="", alias="returnUri", max_length=2048)
+    purpose: Literal["client", "web"] = "client"
 
 
 class Poll(service.ExternalAuthModel):
@@ -42,8 +50,11 @@ class Poll(service.ExternalAuthModel):
 def admin_provider(p: IdentityProvider) -> dict[str, Any]:
     result = service.config(p).model_dump(by_alias=True, exclude={"client_secret"})
     return {
-        **result, "id": p.id, "hasSecret": bool(p.secret_encrypted),
+        **result,
+        "id": p.id,
+        "hasSecret": bool(p.secret_encrypted),
         "roomLimits": {"privateRooms": p.private_room_limit, "publicRooms": p.public_room_limit},
+        "subaccounts": {"enabled": p.subaccounts_enabled, "limit": p.subaccount_limit},
     }
 
 
@@ -57,7 +68,9 @@ async def providers(session: SessionDep, _: AdminDep) -> dict[str, Any]:
 
 
 @router.put("/admin/identity-providers/settings")
-async def settings_toggle(payload: Toggle, session: SessionDep, _: AdminDep) -> dict[str, bool]:
+async def settings_toggle(
+    payload: Toggle, session: SessionDep, hub: HubDep, _: AdminDep
+) -> dict[str, bool]:
     row = await session.get(ExternalAuthSettings, 1)
     if row is None:
         row = ExternalAuthSettings(id=1)
@@ -66,6 +79,9 @@ async def settings_toggle(payload: Toggle, session: SessionDep, _: AdminDep) -> 
     # 关闭后再开启也不能复用关闭前尚未完成的会话。
     if not payload.enabled:
         await session.execute(delete(ExternalLogin))
+        await session.execute(delete(ExternalWebSession))
+        for user_id in await session.scalars(select(SubAccount.user_id)):
+            await hub.kick_user(user_id, reason="account_disabled")
     return {"enabled": row.enabled}
 
 
@@ -81,9 +97,7 @@ async def save_provider(
     ):
         used = await session.scalar(select(exists().where(ExternalIdentity.provider_id == p.id)))
         if used:
-            raise ConflictError(
-                t("external.provider_in_use"), code="provider_in_use"
-            )
+            raise ConflictError(t("external.provider_in_use"), code="provider_in_use")
     if payload.client_secret is not None:
         p.secret_encrypted = (
             service.cipher(settings.jwt_secret).encrypt(payload.client_secret.encode()).decode()
@@ -115,11 +129,30 @@ async def update_provider(
     session: SessionDep,
     settings: SettingsDep,
     _: AdminDep,
+    hub: HubDep,
 ) -> dict[str, Any]:
     p = await session.get(IdentityProvider, provider_id)
     if p is None:
         raise ValidationError(t("external.provider_missing"))
-    return await save_provider(p, payload, session, settings)
+    result = await save_provider(p, payload, session, settings)
+    if not payload.enabled:
+        await session.execute(
+            delete(ExternalWebSession).where(
+                ExternalWebSession.user_id.in_(
+                    select(ExternalIdentity.user_id).where(
+                        ExternalIdentity.provider_id == provider_id
+                    )
+                )
+            )
+        )
+        ids = await session.scalars(
+            select(SubAccount.user_id)
+            .join(ExternalIdentity, ExternalIdentity.user_id == SubAccount.parent_id)
+            .where(ExternalIdentity.provider_id == provider_id)
+        )
+        for user_id in ids:
+            await hub.kick_user(user_id, reason="account_disabled")
+    return result
 
 
 @router.delete("/admin/identity-providers/{provider_id}", status_code=204)
@@ -133,7 +166,11 @@ async def delete_provider(provider_id: str, session: SessionDep, _: AdminDep) ->
 
 @router.put("/admin/identity-providers/{provider_id}/room-limits")
 async def update_room_limits(
-    provider_id: str, payload: service.ProviderRoomLimits, session: SessionDep, _: AdminDep
+    provider_id: str,
+    payload: service.ProviderRoomLimits,
+    session: SessionDep,
+    hub: HubDep,
+    _: AdminDep,
 ) -> dict[str, Any]:
     p = await session.get(IdentityProvider, provider_id)
     if p is None:
@@ -141,7 +178,19 @@ async def update_room_limits(
     # 建房权限与认证配置分开保存，调整额度不应撤销正在进行的登录。
     p.private_room_limit = payload.private_rooms
     p.public_room_limit = payload.public_rooms
+    if payload.subaccounts_enabled is not None:
+        p.subaccounts_enabled = payload.subaccounts_enabled
+    if payload.subaccount_limit is not None:
+        p.subaccount_limit = payload.subaccount_limit
     await session.flush()
+    if payload.subaccounts_enabled is False:
+        ids = await session.scalars(
+            select(SubAccount.user_id)
+            .join(ExternalIdentity, ExternalIdentity.user_id == SubAccount.parent_id)
+            .where(ExternalIdentity.provider_id == provider_id)
+        )
+        for user_id in ids:
+            await hub.kick_user(user_id, reason="account_disabled")
     return admin_provider(p)
 
 
@@ -160,7 +209,7 @@ async def start(
 
         raise TooManyRequestsError(t("external.rate_limited"), retry_after=wait)
     p = await service.enabled_provider(session, provider_id)
-    back = service.return_uri(payload.return_uri)
+    back = service.return_uri(payload.return_uri) if payload.purpose == "client" else ""
     try:
         c = await service.resolved_config(service.config(p))
     except Exception as exc:
@@ -183,6 +232,7 @@ async def start(
         return_uri=back,
         expires_at=now + 300,
         authorization_url="",
+        purpose=payload.purpose,
     )
     flow.authorization_url = service.authorization_url(
         c, state=state, nonce=flow.nonce, verifier=flow.verifier
@@ -251,8 +301,10 @@ async def callback(request: Request, session: SessionDep, settings: SettingsDep)
         raise UnauthorizedError(t("external.callback_used"))
     # 先落盘占用状态，防止重复回调同时交换同一授权码。
     await session.commit()
+    flow_id = flow.id
     success = False
     completion = secrets.token_urlsafe(32)
+    web_cookie = ""
     try:
         if params.get("error") or not params.get("code"):
             raise ValueError(t("external.denied"))
@@ -269,6 +321,23 @@ async def callback(request: Request, session: SessionDep, settings: SettingsDep)
         subject, name = await service.identity_claims(
             c, secret, str(params["code"]), flow.verifier, flow.nonce
         )
+        # 外部请求期间可能撤销身份源或使会话过期，写入用户和 Cookie 前重新取得授权。
+        locked = await session.execute(
+            update(ExternalLogin)
+            .where(
+                ExternalLogin.id == flow_id,
+                ExternalLogin.phase == "processing",
+                ExternalLogin.expires_at > time.time(),
+            )
+            .values(phase="processing"),
+            execution_options={"synchronize_session": False},
+        )
+        if not locked.rowcount:  # type: ignore[attr-defined]
+            raise UnauthorizedError(t("external.session_expired"))
+        await session.refresh(p)
+        await service.enabled_provider(session, p.id)
+        if flow.revision != p.revision:
+            raise UnauthorizedError(t("external.config_changed"))
         # 并发首次登录由唯一约束收敛到同一个用户，失败的临时账号随 savepoint 回滚。
         try:
             async with session.begin_nested():
@@ -280,11 +349,45 @@ async def callback(request: Request, session: SessionDep, settings: SettingsDep)
         flow.user_id = user.id
         flow.completion_hash = service.digest(completion)
         flow.phase = "ready"
-        success = True
         username = user.username
+        # 浏览器会话与客户端领取密钥独立；首次授权后即可停留在主账号管理页。
+        web_cookie = secrets.token_urlsafe(32)
+        await session.execute(
+            delete(ExternalWebSession).where(ExternalWebSession.expires_at < time.time())
+        )
+        old_cookie = request.cookies.get("omioclink_accounts", "")
+        if old_cookie:
+            await session.execute(
+                delete(ExternalWebSession).where(
+                    ExternalWebSession.token_hash == service.digest(old_cookie)
+                )
+            )
+        session.add(
+            ExternalWebSession(
+                token_hash=service.digest(web_cookie),
+                user_id=user.id,
+                csrf=secrets.token_urlsafe(32),
+                expires_at=int(time.time()) + 8 * 3600,
+                client_return=(
+                    flow.return_uri + "?session=" + flow.id + "&completion=" + completion
+                )
+                if flow.purpose == "client"
+                else "",
+                client_expires_at=flow.expires_at,
+            )
+        )
+        success = True
+    except (ForbiddenError, UnauthorizedError):
+        raise
     except Exception:
+        # 失败时先回滚可能新建的用户；被管理员清理的流程不能再用旧 ORM 对象写回。
+        await session.rollback()
+        fresh_flow = await session.get(ExternalLogin, flow_id, populate_existing=True)
+        if fresh_flow is None:
+            raise UnauthorizedError(t("external.session_expired")) from None
+        flow = fresh_flow
         flow.phase = "failed"
-        username = "external:" + p.id
+        username = "external:" + flow.provider_id
     await logins.record_login(
         session,
         source=logins.LOGIN_SOURCE_CLIENT,
@@ -294,18 +397,28 @@ async def callback(request: Request, session: SessionDep, settings: SettingsDep)
         success=success,
     )
     await session.commit()
-    message = (
-        t("external.callback_success" if success else "external.callback_failed")
-    )
-    # 唤回地址只有通知作用；登录令牌必须由持有独立 secret 的客户端领取。
-    target = json.dumps(flow.return_uri + "?session=" + flow.id + "&completion=" + completion)
+    message = t("external.callback_success" if success else "external.callback_failed")
+    portal = flow.redirect_uri.removesuffix("/auth/external/callback") + "/accounts"
+    if success:
+        response: Response = RedirectResponse(portal, status_code=303, headers=NO_CACHE)
+        response.set_cookie(
+            "omioclink_accounts",
+            web_cookie,
+            max_age=8 * 3600,
+            httponly=True,
+            secure=flow.redirect_uri.startswith("https:"),
+            samesite="lax",
+        )
+        response.delete_cookie("external_" + flow.id)
+        return response
+    target = json.dumps(portal)
     nonce = secrets.token_urlsafe(20)
     html = (
         f'<!doctype html><html lang="{get_current_locale()}">'
         '<meta charset="utf-8"><title>OmiocLink</title>'
-        f'<body><p>{message}</p><a id="back">{t("external.return_app")}</a>'
+        f'<body><p>{message}</p><a id="back">{t("sub.title")}</a>'
         f'<script nonce="{nonce}">const u={target};const a=document.getElementById("back");'
-        "if(u){a.href=u;location.replace(u);}else{a.remove();}</script></body></html>"
+        "if(u){a.href=u;}else{a.remove();}</script></body></html>"
     )
     response = HTMLResponse(
         html,

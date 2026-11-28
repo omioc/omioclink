@@ -83,6 +83,12 @@ for (const locale of locales) {
   vm.runInContext('editProviderRoomLimits(permissionFixture)', context);
   assert.equal($('providerPrivateRoomLimit').value, '4');
   assert.equal($('providerPublicRoomLimit').value, '7');
+  assert.equal($('providerSubaccountsEnabled').checked, false);
+  assert.equal($('providerSubaccountLimitField').hidden, true);
+  $('providerSubaccountsEnabled').checked = true;
+  $('providerSubaccountsEnabled').onchange();
+  assert.equal($('providerSubaccountLimitField').hidden, false);
+  $('providerSubaccountLimit').value = '5';
   assert.equal(context.document.activeElement, $('providerPrivateRoomLimit'));
   assert.equal($('providerRoomLimitsTooltip').hidden, true);
   assert.equal($('providerRoomLimitsTitle').textContent,
@@ -102,6 +108,8 @@ for (const locale of locales) {
   $('providerPrivateRoomLimit').value = '6';
   vm.runInContext('redrawIdentityTexts()', context);
   assert.equal($('providerPrivateRoomLimit').value, '6', 'Language redraw must preserve permissions');
+  assert.equal($('providerSubaccountLimit').value, '5');
+  assert.equal($('providerSubaccountsEnabled').checked, true);
   $('providerRoomLimitsClose').onclick();
   assert.equal($('providerRoomLimitsDialog').open, false);
   vm.runInContext(`identityProviders = [permissionFixture]; renderIdentityProviders()`, context);
@@ -199,7 +207,8 @@ for (const locale of locales) {
   await $('providerRoomLimitsForm').onsubmit({preventDefault() {}});
   assert.equal(calls[0].url, '/identity-providers/permission-provider/room-limits');
   assert.equal(calls[0].method, 'PUT');
-  assert.deepEqual(JSON.parse(calls[0].body), {privateRooms: 0, publicRooms: 9});
+  assert.deepEqual(JSON.parse(calls[0].body), {privateRooms: 0, publicRooms: 9,
+    subaccountsEnabled: false, subaccountLimit: 1});
   assert.equal($('providerRoomLimitsDialog').open, false);
   assert.equal($('providerRoomLimitsSave').disabled, false);
   for (const invalid of ['', '-1', '1.5', '2147483648']) {

@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import json
 import secrets
 from typing import Any, Literal, Self
 from urllib.parse import urlencode, urlsplit
@@ -44,6 +45,8 @@ class ProviderRoomLimits(ExternalAuthModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
     private_rooms: int = Field(ge=0, le=2147483647, strict=True)
     public_rooms: int = Field(ge=0, le=2147483647, strict=True)
+    subaccounts_enabled: bool | None = Field(default=None, strict=True)
+    subaccount_limit: int | None = Field(default=None, ge=0, le=2147483647, strict=True)
 
 
 class ProviderConfig(ExternalAuthModel):
@@ -167,7 +170,7 @@ def config(provider: IdentityProvider) -> ProviderConfig:
 
 
 async def is_enabled(session: AsyncSession) -> bool:
-    row = await session.get(ExternalAuthSettings, 1)
+    row = await session.get(ExternalAuthSettings, 1, populate_existing=True)
     return row is not None and row.enabled
 
 
@@ -183,7 +186,7 @@ async def public_providers(session: AsyncSession) -> list[dict[str, str]]:
 
 
 async def enabled_provider(session: AsyncSession, provider_id: str) -> IdentityProvider:
-    provider = await session.get(IdentityProvider, provider_id)
+    provider = await session.get(IdentityProvider, provider_id, populate_existing=True)
     if not await is_enabled(session) or provider is None or not config(provider).enabled:
         raise ForbiddenError(t("external.provider_disabled"), code="provider_disabled")
     return provider
@@ -192,11 +195,15 @@ async def enabled_provider(session: AsyncSession, provider_id: str) -> IdentityP
 async def request_json(method: str, url: str, **kwargs: Any) -> dict[str, Any]:
     # 不跟随重定向，避免凭证随错误配置的 30x 泄露到另一个主机。
     async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
-        response = await client.request(method, url, **kwargs)
-        response.raise_for_status()
-        if len(response.content) > 1024 * 1024:
-            raise ValueError(t("external.response_large"))
-        result = response.json()
+        async with client.stream(method, url, **kwargs) as response:
+            response.raise_for_status()
+            content = bytearray()
+            async for chunk in response.aiter_bytes():
+                content.extend(chunk)
+                if len(content) > 1024 * 1024:
+                    raise ValueError(t("external.response_large"))
+        # 分块校验在读取过程中执行，不能把不受限响应全部载入内存后才判断大小。
+        result = json.loads(content)
         if not isinstance(result, dict):
             raise ValueError(t("external.response_json"))
         return result

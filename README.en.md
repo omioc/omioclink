@@ -249,6 +249,8 @@ Thanks to the [LINUX DO](https://linux.do) community; if you are learning AI, L 
 
 OIDC / OAuth2 providers, client browser sign-in and account categories: see [third-party sign-in setup](server/THIRD_PARTY_LOGIN.en.md)
 
+External main accounts manage their authorized subaccount quota at `/accounts`; children use username/password client sign-in; client authorization leaves the browser on the management page before confirming app return; administrators can expand main accounts to manage children
+
 ---
 
 <p align="center">

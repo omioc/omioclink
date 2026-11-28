@@ -22,6 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/omioc/omioclink/main/deploy/install
 
 - Installs to `/opt/omioc_server` by default (change it with `--dir`); the full log is written to `<install dir>/deploy-<date>.log`
 - Idempotent: if it is interrupted or you change flags, just rerun the same command — completed steps are skipped automatically (`.env` is not overwritten, keys are not regenerated)
+- Upgrades validate configuration and pull images before stopping existing containers; validation or pull failures keep the old service running, volumes are reused and startup automatically adds new database tables and columns
 
 ---
 
@@ -274,3 +275,5 @@ Avatars and SQLite live in the same volume, so a single backup captures everythi
 ## Third-party sign-in
 
 For admin configuration, multiple providers and browser sign-in, see [third-party sign-in setup](THIRD_PARTY_LOGIN.en.md)
+
+Subaccount management is at `/accounts` for external main accounts only; provider permissions control access and the per-parent limit, initially disabled with a limit of 1; restart after deployment to upgrade the database; reverse proxies must forward `/accounts` and `/accounts/*` under the API prefix

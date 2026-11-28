@@ -126,6 +126,7 @@ class AdminAccount(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
+
 class LoginRecord(Base):
     """一次登录尝试（成功与失败都记）。
 
@@ -164,6 +165,29 @@ class IdentityProvider(Base):
     revision: Mapped[int] = mapped_column(Integer, default=1)
     private_room_limit: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     public_room_limit: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
+    subaccounts_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    subaccount_limit: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class SubAccount(Base):
+    __tablename__ = "subaccounts"
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    parent_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    admin_disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+
+class ExternalWebSession(Base):
+    """管理页使用独立 Cookie 会话，不接受客户端令牌或内置账号登录。"""
+
+    __tablename__ = "external_web_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    csrf: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[int] = mapped_column(Integer, index=True)
+    client_return: Mapped[str] = mapped_column(Text, default="")
+    client_expires_at: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ExternalIdentity(Base):
@@ -197,6 +221,7 @@ class ExternalLogin(Base):
     return_uri: Mapped[str] = mapped_column(Text, default="")
     expires_at: Mapped[int] = mapped_column(Integer, index=True)
     phase: Mapped[str] = mapped_column(String(16), default="created")
+    purpose: Mapped[str] = mapped_column(String(16), default="client", server_default="client")
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), default=None
     )

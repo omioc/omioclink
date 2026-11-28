@@ -128,7 +128,7 @@ async def login(
         # 不先 commit 这条审计记录就白记了（见 app.services.logins）。
         await session.commit()
         raise UnauthorizedError(t("auth.bad_credentials"), code="bad_credentials")
-    if user.disabled:
+    if not await accounts.account_available(session, user):
         raise ForbiddenError(t("auth.account_disabled"), code="account_disabled")
     limits.account.clear(account_key)
     await logins.record_login(

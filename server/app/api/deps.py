@@ -103,7 +103,7 @@ async def resolve_token_user(session: AsyncSession, settings: Settings, token: s
     user = await accounts.get_user(session, user_id)
     if user is None:
         raise UnauthorizedError(t("auth.account_missing"))
-    if user.disabled:
+    if not await accounts.account_available(session, user):
         # 被禁用的账号，已签发的令牌立即失效（客户端收到 401 后会退出登录）
         raise UnauthorizedError(t("auth.account_disabled"), code="account_disabled")
     expected = password_fingerprint(

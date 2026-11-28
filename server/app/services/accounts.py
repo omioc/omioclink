@@ -1,12 +1,13 @@
 """账号服务。"""
 
+import json
 from collections.abc import Sequence
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
-from app.db.models import ExternalIdentity, User
+from app.db.models import ExternalAuthSettings, ExternalIdentity, IdentityProvider, SubAccount, User
 
 __all__ = [
     "authenticate",
@@ -35,7 +36,9 @@ async def list_users(
     if provider_id is not None:
         linked = select(ExternalIdentity.user_id)
         if provider_id == "builtin":
-            statement = statement.where(User.id.not_in(linked))
+            statement = statement.where(
+                User.id.not_in(linked), User.id.not_in(select(SubAccount.user_id))
+            )
         else:
             statement = statement.where(
                 User.id.in_(linked.where(ExternalIdentity.provider_id == provider_id))
@@ -50,13 +53,16 @@ async def list_users(
     return result.scalars().all()
 
 
-async def count_users(session: AsyncSession, *, query: str | None = None,
-                      provider_id: str | None = None) -> int:
+async def count_users(
+    session: AsyncSession, *, query: str | None = None, provider_id: str | None = None
+) -> int:
     statement = select(func.count(User.id))
     if provider_id is not None:
         linked = select(ExternalIdentity.user_id)
         if provider_id == "builtin":
-            statement = statement.where(User.id.not_in(linked))
+            statement = statement.where(
+                User.id.not_in(linked), User.id.not_in(select(SubAccount.user_id))
+            )
         else:
             statement = statement.where(
                 User.id.in_(linked.where(ExternalIdentity.provider_id == provider_id))
@@ -109,6 +115,44 @@ async def authenticate(session: AsyncSession, username: str, password: str) -> U
     return user
 
 
+async def account_available(session: AsyncSession, user: User) -> bool:
+    if user.disabled:
+        return False
+    child = await session.get(SubAccount, user.id)
+    if child is None:
+        return True
+    parent = await session.get(User, child.parent_id)
+    provider = await session.scalar(
+        select(IdentityProvider)
+        .join(ExternalIdentity)
+        .where(ExternalIdentity.user_id == child.parent_id)
+    )
+    enabled = await session.get(ExternalAuthSettings, 1)
+    return bool(
+        parent
+        and not parent.disabled
+        and provider
+        and provider.subaccounts_enabled
+        and enabled
+        and enabled.enabled
+        and json.loads(provider.config_json).get("enabled", True)
+    )
+
+
+async def family_ids(session: AsyncSession, user_id: int) -> list[int]:
+    # 与子账号创建共用父用户写锁，删除时不能漏掉刚创建的子用户而留下孤儿账号。
+    await session.execute(
+        update(User).where(User.id == user_id).values(id=User.id),
+        execution_options={"synchronize_session": False},
+    )
+    return [
+        user_id,
+        *(
+            await session.scalars(select(SubAccount.user_id).where(SubAccount.parent_id == user_id))
+        ).all(),
+    ]
+
+
 async def change_password(session: AsyncSession, user: User, password: str) -> User:
     """改口令。
 
@@ -133,6 +177,9 @@ async def delete_user(session: AsyncSession, user: User) -> None:
     名下的房间、进房历史、好友关系都靠外键 ON DELETE CASCADE 一并清理
     （SQLite 需要在连接上打开 PRAGMA foreign_keys，见 ``Database``）。
     """
+    # 归属表的级联只删关系，不会删除 User，必须先删除子用户，避免留下失去归属的账号。
+    ids = await family_ids(session, user.id)
+    await session.execute(delete(User).where(User.id.in_(ids[1:])))
     await session.execute(delete(User).where(User.id == user.id))
 
 

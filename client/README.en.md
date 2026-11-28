@@ -168,3 +168,5 @@ The server lives in `server/` at the repository root and has nothing to do with 
 ## Third-party sign-in
 
 For admin configuration, multiple providers and browser sign-in, see [third-party sign-in setup](../server/THIRD_PARTY_LOGIN.en.md)
+
+After external authorization, the browser opens subaccount management and requests app return; if blocked, select Open OmiocLink to retry; subaccounts sign in directly with the username and password supplied by their owner without selecting a provider

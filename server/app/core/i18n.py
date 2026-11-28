@@ -20,6 +20,8 @@ from typing import Final, Literal
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.subaccount_i18n import TEXTS
+
 __all__ = [
     "DEFAULT_LOCALE",
     "MESSAGES",
@@ -1099,5 +1101,9 @@ MESSAGES: Final[dict[str, dict[Locale, str]]] = {
         "en": "Invalid configuration field {field}; check its type, format and length",
         "ja": "設定項目 {field} が不正です；型、形式、長さを確認してください",
         "ko": "설정 필드 {field}가 올바르지 않습니다; 유형, 형식 및 길이를 확인하세요",
+    },
+    **{
+        "sub." + key: dict(zip(SUPPORTED_LOCALES, values, strict=True))
+        for key, values in TEXTS.items()
     },
 }

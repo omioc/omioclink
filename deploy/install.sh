@@ -5,9 +5,9 @@
 # 做的事（全部可重复执行，任何一步中断后直接重跑即可）：
 #   1. 在 /opt/omioc_server 建目录并进去（已存在就复用）
 #   2. 从仓库 deploy/ 下载 docker-compose.yml 与 .env.example，没有 .env 才复制一份
-#   3. 生成两个随机密钥（优先 openssl，没有就用 /dev/urandom）写进 .env
+#   3. 保留已有 .env 与密钥，留空密钥由服务端在数据卷中生成
 #   4. 按参数配置自建 STUN（写 OMIOCLINK_ICE_SERVERS）
-#   5. 先 docker compose down，再 pull（带进度），最后 up -d
+#   5. 校验配置并拉取镜像，成功后再 down（保留数据卷）与 up -d
 #   6. 等健康检查，打印状态与下一步建议
 #
 # 用法：
@@ -26,6 +26,7 @@
 # 日志：屏幕全程输出，同时追加到 <安装目录>/deploy-<日期>.log（密钥只打印前 8 位）
 # =============================================================================
 set -Eeuo pipefail
+umask 077
 
 DEFAULT_INSTALL_DIR="/opt/omioc_server"
 COMPOSE_FILE_NAME="docker-compose.yml"
@@ -447,19 +448,24 @@ main() {
   step "5/8 处理 STUN 配置"
   apply_stun
 
-  step "6/8 停止旧容器（保留数据卷）"
+  step "6/8 校验配置并拉取镜像（旧服务保持运行）"
+  "${COMPOSE[@]}" config -q
+  local pull_args=()
+  if [ "$STUN_MODE" = "on" ]; then
+    pull_args=(--profile stun)
+  fi
+  if ! "${COMPOSE[@]}" "${pull_args[@]}" pull; then
+    warn "拉取失败，3 秒后重试一次；旧服务仍保持运行"
+    sleep 3
+    "${COMPOSE[@]}" "${pull_args[@]}" pull
+  fi
+
+  step "7/8 停止旧容器（保留数据卷）"
   log "项目名 ${COMPOSE_PROJECT_NAME}，数据在命名卷 ${DATA_VOLUME} 里，down 不会删数据"
   if "${COMPOSE[@]}" down --remove-orphans; then
     log "旧容器已清理（本来没有在跑也算正常）"
   else
     warn "docker compose down 返回非零，继续尝试启动"
-  fi
-
-  step "7/8 拉取镜像（会显示进度）"
-  if ! "${COMPOSE[@]}" pull; then
-    warn "拉取失败，3 秒后重试一次"
-    sleep 3
-    "${COMPOSE[@]}" pull
   fi
 
   step "8/8 启动服务"
