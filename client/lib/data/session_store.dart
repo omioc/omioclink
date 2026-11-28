@@ -141,13 +141,17 @@ class SessionStore {
     required String username,
     String? displayName,
     String? password,
+    bool clearPassword = false,
   }) => _update(
-    (current) => current.copyWith(
+    (current) => StoredSession(
+      serverAddress: current.serverAddress,
       accessToken: accessToken,
       username: username,
-      displayName: displayName,
-      // 改昵称、换令牌都不带密码：这里的 null 就是 copyWith 的「不动」
-      password: (password != null && password.isNotEmpty) ? password : null,
+      displayName: displayName ?? current.displayName,
+      // 第三方账号没有本地密码，不能沿用上一个内置用户的密码回填。
+      password: clearPassword ? null :
+          ((password != null && password.isNotEmpty) ? password : current.password),
+      roomPasswords: current.roomPasswords,
     ),
   );
 

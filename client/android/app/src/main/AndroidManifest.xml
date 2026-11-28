@@ -31,11 +31,11 @@
         android:usesCleartextTraffic="true">
         <!-- usesCleartextTraffic：自建信令服务器默认是 http/ws，没有它安卓 9+
              会直接掐断连接。用户填了 https 地址时它不会降低安全性。 -->
+        <!-- 认证浏览器返回时复用原任务，避免另建一个没有授权会话的 Flutter 实例 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
+            android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -48,6 +48,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- 返回应用只用于唤醒；登录令牌由独立会话领取，不能从 URI 登录。 -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="omioclink" android:host="oauth" android:path="/complete" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

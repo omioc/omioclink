@@ -98,6 +98,8 @@ class _ConnectPageState extends State<ConnectPage> {
     final connected = state.isConnectedToServer;
     final info = state.serverInfo;
     final allowRegistration = info?.allowRegistration ?? false;
+    final providers = info?.externalProviders ?? const <ExternalProvider>[];
+    final hasActiveProvider = providers.any((provider) => provider.id == state.externalLoginProviderId);
     final l10n = context.l10n;
 
     return Scaffold(
@@ -245,6 +247,51 @@ class _ConnectPageState extends State<ConnectPage> {
                               ],
                             ],
                           ),
+                          if (providers.isNotEmpty || state.externalLoggingIn) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(l10n.externalLoginTitle,
+                              style: TextStyle(color: context.palette.textMuted, fontSize: 11)),
+                            const SizedBox(height: AppSpacing.sm),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                ...providers.map((provider) => Tooltip(
+                                  message: provider.name,
+                                  child: SizedBox(
+                                    width: AppSizes.control,
+                                    height: AppSizes.control,
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                                      onPressed: state.busy ? null : () => state.signInExternal(provider.id),
+                                      child: state.externalLoggingIn && provider.id == state.externalLoginProviderId
+                                          ? SizedBox(width: 16, height: 16,
+                                              child: CircularProgressIndicator(strokeWidth: 2,
+                                                color: context.palette.accent))
+                                          : provider.iconUrl.isEmpty
+                                              ? const Icon(Icons.account_circle_outlined, size: 22)
+                                              : Image.network(provider.iconUrl, width: 22, height: 22,
+                                                  fit: BoxFit.contain,
+                                                  errorBuilder: (_, error, stack) =>
+                                                      const Icon(Icons.account_circle_outlined, size: 22)),
+                                    ),
+                                  ),
+                                )),
+                                if (state.externalLoggingIn) ...[
+                                  // 旧版暂存会话可能缺少身份源 ID，仍需给出明确的恢复等待状态。
+                                  if (!hasActiveProvider) SizedBox(width: 16, height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2,
+                                      color: context.palette.accent)),
+                                  Semantics(liveRegion: true,
+                                    child: Text(l10n.externalLoginWaiting,
+                                      style: TextStyle(color: context.palette.textMuted, fontSize: 11))),
+                                  TextButton(onPressed: state.cancelExternalLogin,
+                                    child: Text(l10n.externalLoginCancel)),
+                                ],
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             allowRegistration

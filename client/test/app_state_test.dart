@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:omioclink_client/app_state.dart';
+import 'package:omioclink_client/core/l10n_ext.dart';
 import 'package:omioclink_client/data/api_client.dart';
 import 'package:omioclink_client/data/session_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +39,7 @@ class _FailingStore extends SessionStore {
     required String username,
     String? displayName,
     String? password,
+    bool clearPassword = false,
   }) async {
     throw StateError('本地存储写不进去');
   }
@@ -451,6 +453,25 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('omioclink.password'), 'newpassword456');
   });
+
+  for (final failure in ['unexpected', 'browser', 'provider']) {
+    test('第三方登录区分 $failure 失败原因并清理等待状态', () async {
+      final state = buildState();
+      addTearDown(state.dispose);
+      await state.connectToServer('127.0.0.1:21077');
+      handler = (uri) {
+        if (failure == 'unexpected') throw const FormatException('Invalid session response');
+        throw ApiException(code: failure == 'browser' ? 'browser_failed' : 'external_login_failed',
+          message: failure == 'browser' ? appL10n.externalBrowserFailed : 'Provider denied access');
+      };
+      expect(await state.signInExternal('provider'), isFalse);
+      expect(state.error, failure == 'unexpected' ? appL10n.externalLoginFailed :
+        failure == 'browser' ? appL10n.externalBrowserFailed : 'Provider denied access');
+      expect(state.busy, isFalse);
+      expect(state.externalLoggingIn, isFalse);
+      expect(state.externalLoginProviderId, isNull);
+    });
+  }
 
   test('改昵称：去掉首尾空格后落库并持久化', () async {
     final state = await signedIn();

@@ -209,6 +209,23 @@ class ApiClient {
     return AuthSession.fromJson(_asMap(body));
   }
 
+  Future<ExternalLoginSession> startExternalLogin(String providerId, String returnUri) async {
+    final body = await _send('POST', '/auth/external/$providerId/start',
+      body: {'returnUri': returnUri});
+    return ExternalLoginSession.fromJson(_asMap(body));
+  }
+
+  Future<AuthSession?> pollExternalLogin(ExternalLoginSession session, {String? completionCode}) async {
+    final body = await _send('POST', '/auth/external/sessions/${session.id}/poll',
+      body: {'secret': session.secret, 'completionCode': ?completionCode});
+    return body == null ? null : AuthSession.fromJson(_asMap(body));
+  }
+
+  Future<void> cancelExternalLogin(ExternalLoginSession session) async {
+    await _send('POST', '/auth/external/sessions/${session.id}/cancel',
+      body: {'secret': session.secret});
+  }
+
   Future<User> me() async {
     final body = await _send('GET', '/auth/me');
     return User.fromJson(_asMap(body));

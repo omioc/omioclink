@@ -7,6 +7,7 @@ import 'core/app_log.dart';
 import 'core/l10n_ext.dart';
 import 'data/api_client.dart';
 import 'data/avatar_cache.dart';
+import 'data/external_login.dart';
 import 'data/models.dart';
 import 'data/server_endpoint.dart';
 import 'data/session_store.dart';
@@ -68,6 +69,10 @@ class AppState extends ChangeNotifier {
   final MediaEngine _media = MediaEngine();
 
   ApiClient? _api;
+  ExternalLoginFlow? _externalLogin;
+  String? _externalLoginProviderId;
+  bool get externalLoggingIn => _externalLogin != null;
+  String? get externalLoginProviderId => _externalLoginProviderId;
 
   /// MusicFree 插件宿主：一个 JS 运行时托管所有插件（与 MusicFree 主进程一致）。
   late final MusicFreeHost _pluginHost = MusicFreeHost();
@@ -368,6 +373,14 @@ class AppState extends ChangeNotifier {
       AppLog.warn('自动连接上次的服务器失败', error: error);
       return;
     }
+    final api = _api;
+    if (api != null) {
+      final pending = await ExternalLoginFlow.restore(api: api);
+      if (pending != null && !_disposed && identical(_api, api)) {
+        await _runExternalLogin(pending);
+        return;
+      }
+    }
     if (stored.hasToken && _api != null) {
       _api!.token = stored.accessToken;
       try {
@@ -405,6 +418,7 @@ class AppState extends ChangeNotifier {
     if (!silent) {
       _error = null;
     }
+    await cancelExternalLogin();
     _api?.close();
     final api = _apiFactory(parsed);
     try {
@@ -461,6 +475,43 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<bool> signInExternal(String providerId) async {
+    final api = _api;
+    if (api == null || _busy) return false;
+    return _runExternalLogin(ExternalLoginFlow(api: api), providerId: providerId);
+  }
+
+  Future<bool> _runExternalLogin(ExternalLoginFlow flow, {String? providerId}) async {
+    final api = flow.api;
+    _externalLogin = flow;
+    _externalLoginProviderId = providerId ?? flow.providerId;
+    _error = null;
+    _notice = null;
+    _setBusy(true);
+    try {
+      final auth = await (providerId == null ? flow.resume() : flow.run(providerId));
+      if (auth == null || _disposed || !identical(_api, api)) return false;
+      await _completeLogin(auth);
+      return true;
+    } on ApiException catch (error, stack) {
+      AppLog.warn('第三方登录失败', error: error, stackTrace: stack);
+      if (!_disposed) _fail(error.message);
+      return false;
+    } on Object catch (error, stack) {
+      AppLog.warn('第三方登录出现未分类异常', error: error, stackTrace: stack);
+      if (!_disposed) _fail(appL10n.externalLoginFailed);
+      return false;
+    } finally {
+      _externalLogin = null;
+      _externalLoginProviderId = null;
+      if (!_disposed) _setBusy(false);
+    }
+  }
+
+  Future<void> cancelExternalLogin() async {
+    await _externalLogin?.cancel();
+  }
+
   /// 注册新账号并登录。
   ///
   /// 服务器关闭注册时会失败（code=registration_disabled），错误信息直接展示给用户。
@@ -497,6 +548,7 @@ class AppState extends ChangeNotifier {
   Future<void> _completeLogin(AuthSession auth, {String? password}) async {
     _applyLogin(auth.user, auth.accessToken);
     _rememberedUsername = auth.user.username;
+    if (!auth.user.passwordLogin) _rememberedPassword = null;
     if (password != null && password.isNotEmpty) {
       _rememberedPassword = password;
     }
@@ -507,6 +559,7 @@ class AppState extends ChangeNotifier {
         username: auth.user.username,
         displayName: auth.user.displayName,
         password: password,
+        clearPassword: !auth.user.passwordLogin,
       ),
     );
   }
@@ -1412,6 +1465,7 @@ class AppState extends ChangeNotifier {
       return; // 幂等：界面与测试收尾都可能触发一次
     }
     _disposed = true;
+    unawaited(_externalLogin?.cancel());
     _stopRoomPolling();
     final visibility = _visibilityObserver;
     if (visibility != null) {

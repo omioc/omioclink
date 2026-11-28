@@ -552,7 +552,7 @@ class _AccountCardState extends State<_AccountCard> {
                                 : l10n.settingsSaveDisplayName,
                           ),
                         ),
-                        OutlinedButton.icon(
+                        if (user.passwordLogin) OutlinedButton.icon(
                           onPressed: () => showChangePasswordDialog(context),
                           icon: const Icon(Icons.lock_reset_rounded, size: 16),
                           label: Text(l10n.settingsChangePassword),

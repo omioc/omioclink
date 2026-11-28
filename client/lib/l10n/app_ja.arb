@@ -1,4 +1,12 @@
 {
+  "externalLoginTitle": "外部アカウントでログイン",
+  "externalLoginWaiting": "ブラウザーでの認証を待っています…",
+  "externalLoginCancel": "ログインをキャンセル",
+  "externalBrowserFailed": "ブラウザーを開けませんでした",
+  "externalLoginFailed": "外部アカウントでのログインに失敗しました；再試行してください",
+  "externalLoginTimeout": "認証がタイムアウトしました；再試行してください",
+  "externalLoginComplete": "認証が完了しました；このページを閉じてください",
+  "externalReturnInvalid": "戻りリクエストが無効です",
   "@@locale": "ja",
   "themePaneTitle": "テーマ",
   "themePaneCurrent": "現在 · {name}",

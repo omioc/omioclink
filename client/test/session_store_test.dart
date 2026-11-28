@@ -11,6 +11,17 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
+  test('第三方登录清除上一账号密码，保留服务器和房间偏好', () async {
+    final store = SessionStore();
+    await store.saveServerAddress('server:21077');
+    await store.saveAuth(accessToken: 'old', username: 'builtin', password: 'old-password');
+    await store.saveAuth(accessToken: 'new', username: 'external', clearPassword: true);
+    final stored = await store.load();
+    expect(stored.password, isNull);
+    expect(stored.username, 'external');
+    expect(stored.serverAddress, 'server:21077');
+  });
+
   test('保存服务器地址与登录凭据后能原样读回（含密码）', () async {
     final store = SessionStore();
     await store.saveServerAddress('sv.example.com:21077');

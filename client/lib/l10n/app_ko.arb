@@ -1,4 +1,12 @@
 {
+  "externalLoginTitle": "외부 계정으로 로그인",
+  "externalLoginWaiting": "브라우저 인증을 기다리는 중…",
+  "externalLoginCancel": "로그인 취소",
+  "externalBrowserFailed": "시스템 브라우저를 열 수 없습니다",
+  "externalLoginFailed": "외부 계정 로그인에 실패했습니다; 다시 시도하세요",
+  "externalLoginTimeout": "로그인 시간이 초과되었습니다; 다시 시도하세요",
+  "externalLoginComplete": "인증이 완료되었습니다; 이 페이지를 닫아도 됩니다",
+  "externalReturnInvalid": "잘못된 반환 요청입니다",
   "@@locale": "ko",
   "themePaneTitle": "테마",
   "themePaneCurrent": "현재 · {name}",

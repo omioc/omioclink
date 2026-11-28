@@ -1,4 +1,12 @@
 {
+  "externalLoginTitle": "第三方登录",
+  "externalLoginWaiting": "正在等待浏览器授权…",
+  "externalLoginCancel": "取消登录",
+  "externalBrowserFailed": "无法打开系统浏览器",
+  "externalLoginFailed": "第三方登录失败；请重试",
+  "externalLoginTimeout": "第三方登录已超时；请重试",
+  "externalLoginComplete": "授权已完成；可以关闭此页面",
+  "externalReturnInvalid": "返回请求无效",
   "@@locale": "zh",
   "themePaneTitle": "主题",
   "@themePaneTitle": {

@@ -1,4 +1,12 @@
 {
+  "externalLoginTitle": "Third-party sign-in",
+  "externalLoginWaiting": "Waiting for browser authorization…",
+  "externalLoginCancel": "Cancel sign-in",
+  "externalBrowserFailed": "Could not open the system browser",
+  "externalLoginFailed": "Third-party sign-in failed; please try again",
+  "externalLoginTimeout": "Sign-in timed out; please try again",
+  "externalLoginComplete": "Authorization complete; you can close this page",
+  "externalReturnInvalid": "Invalid return request",
   "@@locale": "en",
   "themePaneTitle": "Theme",
   "themePaneCurrent": "Current · {name}",

@@ -10,6 +10,7 @@ class User {
     this.avatar,
     this.online = false,
     this.createdAt,
+    this.passwordLogin = true,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -19,6 +20,7 @@ class User {
     avatar: json['avatar'] as String?,
     online: json['online'] as bool? ?? false,
     createdAt: _tryParseDate(json['createdAt']),
+    passwordLogin: json['passwordLogin'] as bool? ?? true,
   );
 
   final int id;
@@ -27,6 +29,7 @@ class User {
   final String? avatar;
   final bool online;
   final DateTime? createdAt;
+  final bool passwordLogin;
 
   User copyWith({bool? online, String? displayName, String? avatar}) => User(
     id: id,
@@ -35,6 +38,7 @@ class User {
     avatar: avatar ?? this.avatar,
     online: online ?? this.online,
     createdAt: createdAt,
+    passwordLogin: passwordLogin,
   );
 
   /// 头像占位用的单字（取昵称首字符）。
@@ -158,6 +162,7 @@ class ServerDescriptor {
     this.webSocketPath = '/ws',
     this.apiPrefix = '/api/v1',
     this.allowRegistration = false,
+    this.externalProviders = const <ExternalProvider>[],
     this.mediaRelay = false,
     this.musicEnabled = false,
   });
@@ -175,6 +180,9 @@ class ServerDescriptor {
         webSocketPath: json['websocketPath'] as String? ?? '/ws',
         apiPrefix: json['apiPrefix'] as String? ?? '/api/v1',
         allowRegistration: json['allowRegistration'] as bool? ?? false,
+        externalProviders: (json['externalProviders'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(ExternalProvider.fromJson).toList(growable: false),
         mediaRelay: json['mediaRelay'] as bool? ?? false,
         musicEnabled: json['musicEnabled'] as bool? ?? false,
       );
@@ -191,6 +199,7 @@ class ServerDescriptor {
 
   /// 服务器是否开放用户自注册（默认关闭）；客户端据此显隐注册入口。
   final bool allowRegistration;
+  final List<ExternalProvider> externalProviders;
 
   /// 恒为 false：服务器不提供任何媒体中继。
   final bool mediaRelay;
@@ -204,4 +213,37 @@ DateTime? _tryParseDate(Object? value) {
     return null;
   }
   return DateTime.tryParse(value);
+}
+
+class ExternalProvider {
+  const ExternalProvider({required this.id, required this.name, this.iconUrl = ''});
+
+  factory ExternalProvider.fromJson(Map<String, dynamic> json) => ExternalProvider(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    iconUrl: json['iconUrl'] as String? ?? '',
+  );
+
+  final String id;
+  final String name;
+  final String iconUrl;
+}
+
+class ExternalLoginSession {
+  const ExternalLoginSession({
+    required this.id, required this.secret, required this.authorizationUrl,
+    required this.expiresIn,
+  });
+
+  factory ExternalLoginSession.fromJson(Map<String, dynamic> json) => ExternalLoginSession(
+    id: json['id'] as String,
+    secret: json['secret'] as String,
+    authorizationUrl: Uri.parse(json['authorizationUrl'] as String),
+    expiresIn: (json['expiresIn'] as num).toInt(),
+  );
+
+  final String id;
+  final String secret;
+  final Uri authorizationUrl;
+  final int expiresIn;
 }
