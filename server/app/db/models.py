@@ -162,6 +162,8 @@ class IdentityProvider(Base):
     config_json: Mapped[str] = mapped_column(Text)
     secret_encrypted: Mapped[str] = mapped_column(Text, default="")
     revision: Mapped[int] = mapped_column(Integer, default=1)
+    private_room_limit: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    public_room_limit: Mapped[int] = mapped_column(Integer, default=2, server_default="2")
 
 
 class ExternalIdentity(Base):

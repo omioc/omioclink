@@ -22,6 +22,8 @@ __all__ = ["Base", "Database"]
 #: 增量升级清单：(表, 列, SQLite 列定义)。只在列缺失时执行 ALTER TABLE。
 _COLUMN_UPGRADES: Final[tuple[tuple[str, str, str], ...]] = (
     ("users", "disabled", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("identity_providers", "private_room_limit", "INTEGER NOT NULL DEFAULT 1"),
+    ("identity_providers", "public_room_limit", "INTEGER NOT NULL DEFAULT 2"),
 )
 
 

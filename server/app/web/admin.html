@@ -438,17 +438,18 @@
   #providerDialog .provider-row-start { grid-column: 1 / span 4; }
   #providerDialog .provider-label { font-size: 12px; line-height: 1.5; color: var(--muted); }
   #providerDialog .provider-label-row { display: flex; align-items: center; gap: 5px; min-height: 20px; }
-  #providerDialog .provider-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  #providerDialog .provider-info { width: 20px; height: 20px; flex: none; padding: 2px; border: none; background: transparent; color: var(--muted); cursor: help; }
-  #providerDialog .provider-info svg { display: block; width: 16px; height: 16px; }
-  #providerDialog .provider-info:hover, #providerDialog .provider-info:focus-visible { color: var(--ink-2); background: var(--surface-2); }
-  #providerDialog .provider-tooltip {
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-info { width: 20px; height: 20px; flex: none; padding: 2px; border: none; background: transparent; color: var(--muted); cursor: help; }
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-info svg { display: block; width: 16px; height: 16px; }
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-info:hover,
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-info:focus-visible { color: var(--ink-2); background: var(--surface-2); }
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-tooltip {
     position: fixed; z-index: 30; width: max-content; max-width: min(320px, calc(100vw - 64px));
     padding: 9px 12px; border: none; border-radius: 7px;
     background: var(--surface-3); color: var(--ink); font-size: 12px; line-height: 1.65;
     font-weight: 400; text-align: left; overflow-wrap: anywhere;
   }
-  #providerDialog .provider-tooltip[hidden] { display: none; }
+  :is(#providerDialog, #providerRoomLimitsDialog) .provider-tooltip[hidden] { display: none; }
   #providerDialog .provider-control, #providerDialog .provider-select {
     width: 100%; min-width: 0; height: 32px; padding: 0 11px;
     border: 1px solid transparent; border-radius: 5px;
@@ -492,6 +493,20 @@
   #providerDialog .foot { margin: 0; }
   #providerDialog .form-error { margin: 0 0 12px; padding: 0; min-height: 0; }
   #providerDialog .form-error:empty { display: none; }
+  /* 建房授权只有两个数字字段，单独使用紧凑布局，不铺满身份源的大表单。 */
+  #providerRoomLimitsDialog { width: min(480px, calc(100vw - 32px)); }
+  #providerRoomLimitsDialog .room-limits-title { display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+  #providerRoomLimitsDialog h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  #providerRoomLimitsDialog .room-limits-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  #providerRoomLimitsDialog input[type="number"] {
+    width: min(140px, 100%); height: 32px; padding: 0 11px; border: 1px solid transparent;
+    border-radius: 5px; background: var(--surface-2); color: var(--ink); font: inherit;
+    font-size: 13px; appearance: textfield; -moz-appearance: textfield;
+  }
+  #providerRoomLimitsDialog input[type="number"]:focus { background: var(--surface-3); }
+  #providerRoomLimitsDialog input::-webkit-inner-spin-button,
+  #providerRoomLimitsDialog input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  #providerRoomLimitsDialog .form-error:empty { display: none; }
   @media (max-width: 640px) {
     #providerDialog .provider-grid { grid-template-columns: minmax(0, 1fr); }
     #providerDialog .provider-grid > * { grid-column: 1 / -1; }
@@ -675,6 +690,24 @@
     <div class="provider-tooltip" id="providerTooltip" role="tooltip" hidden></div>
   </form>
 </dialog>
+<dialog id="providerRoomLimitsDialog" aria-labelledby="providerRoomLimitsTitle" aria-describedby="providerRoomLimitsHelp">
+  <form id="providerRoomLimitsForm" novalidate>
+    <div class="room-limits-title">
+      <h3 id="providerRoomLimitsTitle" data-i18n="idpRoomLimits">房间授权</h3>
+      <button type="button" class="provider-info" data-provider-help="idpRoomLimitsHelp" aria-label="详细说明" data-i18n-aria="idpHelpAria" aria-describedby="providerRoomLimitsHelp">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><circle cx="10" cy="6.3" r=".7" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <span class="provider-sr-only" id="providerRoomLimitsHelp" data-i18n="idpRoomLimitsHelp">按此身份源下每个用户拥有的房间数分别计数；默认私密 1 个、公开 2 个；0 表示禁止创建对应类型；修改对新老用户生效，已有房间保留；删除释放名额，切换类型也受限制</span>
+    </div>
+    <div class="room-limits-grid">
+      <div class="field"><label for="providerPrivateRoomLimit" data-i18n="idpPrivateRoomLimit">每用户私密房间上限</label><input type="number" id="providerPrivateRoomLimit" min="0" max="2147483647" step="1" value="1" required autofocus></div>
+      <div class="field"><label for="providerPublicRoomLimit" data-i18n="idpPublicRoomLimit">每用户公开房间上限</label><input type="number" id="providerPublicRoomLimit" min="0" max="2147483647" step="1" value="2" required></div>
+    </div>
+    <div class="form-error" id="providerRoomLimitsError" role="alert"></div>
+    <div class="foot"><button type="button" id="providerRoomLimitsClose" data-i18n="commonCancel">取消</button><button type="submit" class="primary" id="providerRoomLimitsSave" data-i18n="commonSave">保存</button></div>
+    <div class="provider-tooltip" id="providerRoomLimitsTooltip" role="tooltip" hidden></div>
+  </form>
+</dialog>
 <dialog id="membersDialog">
   <h3 id="membersTitle" data-i18n="membersTitle">房间成员</h3>
   <div class="body" id="membersBody"></div>
@@ -787,6 +820,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
 
 // 行尾操作图标（内联 SVG：不引图标库，也不额外发请求）
 const ICON = {
+  authorize: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 7.5 7.5 9.5 4.3-2 7.5-5.1 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.6"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L4 20Z"/></svg>',
   power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v8"/><path d="M7.2 6.7a7.5 7.5 0 1 0 9.6 0"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.8h5V7"/><path d="M6.4 7l.9 12.2h9.4L17.6 7"/></svg>',
@@ -816,6 +850,14 @@ const I18N = {
     idpEnabled: "已启用",
     idpDisabled: "已停用",
     idpEdit: "编辑",
+    idpAuthorize: "授权",
+    idpRoomLimits: "房间授权",
+    idpRoomLimitsTitle: "房间授权 · {name}",
+    idpPrivateRoomLimit: "每用户私密房间上限",
+    idpPublicRoomLimit: "每用户公开房间上限",
+    idpRoomLimitsHelp: "按此身份源下每个用户拥有的房间数分别计数；默认私密 1 个、公开 2 个；0 表示禁止创建对应类型；修改对新老用户生效，已有房间保留；删除释放名额，切换类型也受限制",
+    idpRoomLimitsSaved: "房间授权已保存",
+    idpRoomLimitsInvalid: "请输入 0 到 2147483647 之间的整数",
     idpDelete: "删除",
     idpEmpty: "尚未添加身份源；添加后客户端连接服务器即可发现第三方登录入口",
     idpEditTitle: "编辑身份源 · {name}",
@@ -1050,6 +1092,14 @@ const I18N = {
     idpEnabled: "Enabled",
     idpDisabled: "Disabled",
     idpEdit: "Edit",
+    idpAuthorize: "Authorize",
+    idpRoomLimits: "Room permissions",
+    idpRoomLimitsTitle: "Room permissions · {name}",
+    idpPrivateRoomLimit: "Private rooms per user",
+    idpPublicRoomLimit: "Public rooms per user",
+    idpRoomLimitsHelp: "Counts rooms owned by each user of this provider separately; defaults are 1 private and 2 public; 0 prevents creating that type; changes apply to new and existing users while keeping existing rooms; deletion frees a slot and type changes also respect the limits",
+    idpRoomLimitsSaved: "Room permissions saved",
+    idpRoomLimitsInvalid: "Enter whole numbers between 0 and 2147483647",
     idpDelete: "Delete",
     idpEmpty: "No identity providers yet; add one to show its sign-in option when clients connect",
     idpEditTitle: "Edit provider · {name}",
@@ -1284,6 +1334,14 @@ const I18N = {
     idpEnabled: "有効",
     idpDisabled: "無効",
     idpEdit: "編集",
+    idpAuthorize: "権限設定",
+    idpRoomLimits: "ルーム権限",
+    idpRoomLimitsTitle: "ルーム権限 · {name}",
+    idpPrivateRoomLimit: "ユーザーごとの非公開ルーム上限",
+    idpPublicRoomLimit: "ユーザーごとの公開ルーム上限",
+    idpRoomLimitsHelp: "このプロバイダーのユーザーが所有するルームを種類別に数えます；既定は非公開 1 個、公開 2 個；0 は対象種類の新規作成を禁止します；変更は既存ユーザーにも適用されますが既存ルームは維持します；削除で枠が空き、種類変更にも上限を適用します",
+    idpRoomLimitsSaved: "ルーム権限を保存しました",
+    idpRoomLimitsInvalid: "0 から 2147483647 までの整数を入力してください",
     idpDelete: "削除",
     idpEmpty: "認証プロバイダーは未登録です；追加するとクライアント接続時にログイン方法が表示されます",
     idpEditTitle: "プロバイダーを編集 · {name}",
@@ -1518,6 +1576,14 @@ const I18N = {
     idpEnabled: "활성",
     idpDisabled: "비활성",
     idpEdit: "편집",
+    idpAuthorize: "권한 설정",
+    idpRoomLimits: "방 권한",
+    idpRoomLimitsTitle: "방 권한 · {name}",
+    idpPrivateRoomLimit: "사용자당 비공개 방 한도",
+    idpPublicRoomLimit: "사용자당 공개 방 한도",
+    idpRoomLimitsHelp: "이 제공자의 사용자별 소유 방을 유형에 따라 각각 계산합니다; 기본값은 비공개 1개, 공개 2개이며 0은 해당 유형의 새 방 생성을 금지합니다; 변경은 기존 사용자에게도 적용되지만 기존 방은 유지합니다; 삭제하면 여유가 생기며 유형 변경에도 한도를 적용합니다",
+    idpRoomLimitsSaved: "방 권한을 저장했습니다",
+    idpRoomLimitsInvalid: "0부터 2147483647 사이의 정수를 입력하세요",
     idpDelete: "삭제",
     idpEmpty: "등록된 인증 제공자가 없습니다; 추가하면 클라이언트 연결 시 로그인 옵션이 표시됩니다",
     idpEditTitle: "제공자 편집 · {name}",

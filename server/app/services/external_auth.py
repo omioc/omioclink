@@ -40,6 +40,12 @@ class ExternalAuthModel(BaseModel):
             raise PydanticCustomError("external_config", message) from exc
 
 
+class ProviderRoomLimits(ExternalAuthModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+    private_rooms: int = Field(ge=0, le=2147483647, strict=True)
+    public_rooms: int = Field(ge=0, le=2147483647, strict=True)
+
+
 class ProviderConfig(ExternalAuthModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
     name: str = Field(min_length=1, max_length=48)

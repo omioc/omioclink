@@ -4,12 +4,14 @@ import secrets
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.errors import ForbiddenError
+from app.core.i18n import t
 from app.core.security import hash_password
-from app.db.models import Room, RoomMembership, User
+from app.db.models import ExternalIdentity, IdentityProvider, Room, RoomMembership, User
 from app.signaling.state import RoomRecord
 
 __all__ = [
@@ -47,6 +49,40 @@ async def _room_id_exists(session: AsyncSession, room_id: str) -> bool:
     return await session.get(Room, room_id) is not None
 
 
+async def _check_room_limit(
+    session: AsyncSession, owner_id: int, is_public: bool, *, exclude_room_id: str | None = None
+) -> None:
+    provider_id = await session.scalar(
+        select(ExternalIdentity.provider_id).where(ExternalIdentity.user_id == owner_id)
+    )
+    if provider_id is None:
+        return
+    # 先取得用户写锁，再计数；与建房/类型变更在同一事务提交，避免并发请求超额。
+    # SQLite 不支持 SELECT FOR UPDATE，无副作用的 UPDATE 同时兼容 SQLite 与行锁数据库。
+    await session.execute(
+        update(User).where(User.id == owner_id).values(id=User.id),
+        execution_options={"synchronize_session": False},
+    )
+    provider = await session.get(IdentityProvider, provider_id, populate_existing=True)
+    if provider is None:
+        raise ForbiddenError(t("external.provider_missing"))
+    limit = provider.public_room_limit if is_public else provider.private_room_limit
+    statement = select(func.count(Room.id)).where(
+        Room.owner_id == owner_id, Room.is_public.is_(is_public)
+    )
+    if exclude_room_id is not None:
+        statement = statement.where(Room.id != exclude_room_id)
+    count = await session.scalar(statement) or 0
+    if count >= limit:
+        raise ForbiddenError(
+            t(
+                "external.public_room_limit" if is_public else "external.private_room_limit",
+                limit=limit,
+            ),
+            code="room_creation_limit",
+        )
+
+
 async def create_room(
     session: AsyncSession,
     *,
@@ -57,6 +93,7 @@ async def create_room(
     is_public: bool,
     settings: Settings,
 ) -> Room:
+    await _check_room_limit(session, owner.id, is_public)
     room_id = generate_room_id()
     for _ in range(_ID_MAX_ATTEMPTS):
         if not await _room_id_exists(session, room_id):
@@ -117,6 +154,8 @@ async def update_room(
     is_public: bool | None = None,
     settings: Settings,
 ) -> Room:
+    if is_public is not None and is_public != room.is_public:
+        await _check_room_limit(session, room.owner_id, is_public, exclude_room_id=room.id)
     if name is not None:
         room.name = name
     if capacity is not None:

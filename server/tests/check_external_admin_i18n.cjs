@@ -78,6 +78,37 @@ for (const key of staticKeys) assert(keys.includes(key), key);
 for (const locale of locales) {
   context.currentLocale = locale;
   vm.runInContext('lang = currentLocale', context);
+  context.permissionFixture = {id: 'permission-provider', name: '<Provider>', protocol: 'oidc',
+    enabled: true, roomLimits: {privateRooms: 4, publicRooms: 7}};
+  vm.runInContext('editProviderRoomLimits(permissionFixture)', context);
+  assert.equal($('providerPrivateRoomLimit').value, '4');
+  assert.equal($('providerPublicRoomLimit').value, '7');
+  assert.equal(context.document.activeElement, $('providerPrivateRoomLimit'));
+  assert.equal($('providerRoomLimitsTooltip').hidden, true);
+  assert.equal($('providerRoomLimitsTitle').textContent,
+    dictionary[locale].idpRoomLimitsTitle.replace('{name}', '<Provider>'));
+  const permissionHelp = $('permission-info');
+  permissionHelp.dataset.providerHelp = 'idpRoomLimitsHelp';
+  permissionHelp.closest = selector => selector === 'dialog' ? $('providerRoomLimitsDialog') :
+    selector === '[data-provider-help]' ? permissionHelp : null;
+  $('providerRoomLimitsDialog').dispatch('pointerover', {target: permissionHelp});
+  assert.equal($('providerRoomLimitsTooltip').hidden, false);
+  assert.equal($('providerRoomLimitsTooltip').textContent, dictionary[locale].idpRoomLimitsHelp);
+  let permissionEscapePrevented = false;
+  $('providerRoomLimitsDialog').dispatch('keydown', {key: 'Escape',
+    preventDefault() { permissionEscapePrevented = true; }});
+  assert.equal(permissionEscapePrevented, false);
+  assert.equal($('providerRoomLimitsTooltip').hidden, true);
+  $('providerPrivateRoomLimit').value = '6';
+  vm.runInContext('redrawIdentityTexts()', context);
+  assert.equal($('providerPrivateRoomLimit').value, '6', 'Language redraw must preserve permissions');
+  $('providerRoomLimitsClose').onclick();
+  assert.equal($('providerRoomLimitsDialog').open, false);
+  vm.runInContext(`identityProviders = [permissionFixture]; renderIdentityProviders()`, context);
+  const providerRow = $('providers').innerHTML;
+  assert(providerRow.indexOf('data-edit-provider') < providerRow.indexOf('data-authorize-provider'));
+  assert(providerRow.indexOf('data-authorize-provider') < providerRow.indexOf('data-delete-provider'));
+  assert(providerRow.includes(`aria-label="${dictionary[locale].idpAuthorize}"`));
   for (const provider of [null, {id: 'test', name: '<user-name>', hasSecret: true}]) {
     context.fixture = provider;
     vm.runInContext('editProvider(fixture)', context);
@@ -154,4 +185,29 @@ for (const locale of locales) {
   assert.equal($('registrationToggle').checked, true, 'Switching sources must not change registration policy');
   assert($('users').innerHTML.includes(context.esc(dictionary[locale].accountsEmptyBody)));
 }
-console.log(`PASS: ${keys.length} admin messages in four languages; forms, tooltips and account source controls/empty states`);
+// 授权走独立接口，只提交两种额度，不能回写认证配置或清除已有 Secret。
+(async () => {
+  const calls = [];
+  context.api = async (url, options) => {
+    calls.push({url, ...options});
+    return {...context.permissionFixture, roomLimits: JSON.parse(options.body)};
+  };
+  context.banner = () => {};
+  vm.runInContext('editProviderRoomLimits(permissionFixture)', context);
+  $('providerPrivateRoomLimit').value = '0';
+  $('providerPublicRoomLimit').value = '9';
+  await $('providerRoomLimitsForm').onsubmit({preventDefault() {}});
+  assert.equal(calls[0].url, '/identity-providers/permission-provider/room-limits');
+  assert.equal(calls[0].method, 'PUT');
+  assert.deepEqual(JSON.parse(calls[0].body), {privateRooms: 0, publicRooms: 9});
+  assert.equal($('providerRoomLimitsDialog').open, false);
+  assert.equal($('providerRoomLimitsSave').disabled, false);
+  for (const invalid of ['', '-1', '1.5', '2147483648']) {
+    vm.runInContext('editProviderRoomLimits(permissionFixture)', context);
+    $('providerPrivateRoomLimit').value = invalid;
+    await $('providerRoomLimitsForm').onsubmit({preventDefault() {}});
+    assert.equal(calls.length, 1);
+    assert.equal($('providerRoomLimitsError').textContent, dictionary.ko.idpRoomLimitsInvalid);
+  }
+  console.log(`PASS: ${keys.length} admin messages in four languages; forms, tooltips, account sources and room permissions`);
+})().catch(error => { console.error(error); process.exitCode = 1; });

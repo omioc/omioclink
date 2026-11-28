@@ -3,6 +3,7 @@ let accountSource = 'builtin';
 let identityProviders = [];
 let externalEnabled = false;
 let editingProvider = null;
+let roomLimitsProvider = null;
 let providersLoading = null;
 
 const providerFields = [
@@ -82,6 +83,8 @@ function renderIdentityProviders() {
     <td>${esc(t(p.enabled ? 'idpEnabled' : 'idpDisabled'))}</td>
     <td class="actions"><button type="button" class="icon-action" data-edit-provider="${esc(p.id)}"
       title="${esc(t('idpEdit'))}" aria-label="${esc(t('idpEdit'))}">${ICON.edit}</button>
+    <button type="button" class="icon-action" data-authorize-provider="${esc(p.id)}"
+      title="${esc(t('idpAuthorize'))}" aria-label="${esc(t('idpAuthorize'))}">${ICON.authorize}</button>
     <button type="button" class="icon-action danger" data-delete-provider="${esc(p.id)}"
       title="${esc(t('idpDelete'))}" aria-label="${esc(t('idpDelete'))}">${ICON.trash}</button></td>
     </tr>`).join('')}</tbody></table>` : `<div class="empty">${esc(t('idpEmpty'))}</div>`;
@@ -213,6 +216,11 @@ function redrawIdentityTexts() {
   renderIdentityProviders();
   closeProviderSelect();
   closeProviderTooltip();
+  if ($('providerRoomLimitsDialog').open) {
+    $('providerRoomLimitsTitle').textContent = t('idpRoomLimitsTitle', {
+      name: $('providerRoomLimitsTitle').dataset.name,
+    });
+  }
   if (!$('providerDialog').open) return;
   $('providerTitle').textContent = editingProvider
     ? t('idpEditTitle', {name: $('providerTitle').dataset.name}) : t('idpAdd');
@@ -370,6 +378,7 @@ let providerTooltipCloseTimer = null;
 function closeProviderTooltip() {
   clearTimeout(providerTooltipCloseTimer);
   $('providerTooltip').hidden = true;
+  $('providerRoomLimitsTooltip').hidden = true;
   providerTooltipTrigger = null;
 }
 
@@ -377,11 +386,12 @@ function openProviderTooltip(trigger) {
   clearTimeout(providerTooltipCloseTimer);
   closeProviderSelect();
   providerTooltipTrigger = trigger;
-  const tooltip = $('providerTooltip');
+  const dialog = trigger.closest('dialog') || $('providerDialog');
+  const tooltip = $(dialog.id === 'providerRoomLimitsDialog' ? 'providerRoomLimitsTooltip' : 'providerTooltip');
   tooltip.textContent = t(trigger.dataset.providerHelp);
   tooltip.hidden = false;
   const rect = trigger.getBoundingClientRect();
-  const bounds = $('providerDialog').getBoundingClientRect();
+  const bounds = dialog.getBoundingClientRect();
   const top = Math.max(8, bounds.top + 8);
   const bottom = Math.min(window.innerHeight - 8, bounds.bottom - 8);
   const height = tooltip.offsetHeight;
@@ -394,49 +404,95 @@ function openProviderTooltip(trigger) {
 }
 
 function providerTooltipContains(target) {
-  return target && (providerTooltipTrigger?.contains(target) || $('providerTooltip').contains(target));
+  return target && (providerTooltipTrigger?.contains(target) || $('providerTooltip').contains(target) ||
+    $('providerRoomLimitsTooltip').contains(target));
 }
 
 // 提示层放在弹窗顶层，避免被表单滚动容器裁切；图标与提示之间移动时保持可读。
-$('providerDialog').addEventListener('pointerover', event => {
-  if (providerTooltipContains(event.target)) clearTimeout(providerTooltipCloseTimer);
-  const trigger = event.target.closest('[data-provider-help]');
-  if (trigger && providerTooltipTrigger !== trigger) openProviderTooltip(trigger);
-});
-$('providerDialog').addEventListener('pointerout', event => {
-  if (providerTooltipContains(event.target) && !providerTooltipContains(event.relatedTarget) &&
-      document.activeElement !== providerTooltipTrigger) {
-    providerTooltipCloseTimer = setTimeout(closeProviderTooltip, 120);
-  }
-});
-$('providerDialog').addEventListener('focusin', event => {
-  const trigger = event.target.closest('[data-provider-help]');
-  if (trigger) openProviderTooltip(trigger);
-});
-$('providerDialog').addEventListener('focusout', event => {
-  if (event.target === providerTooltipTrigger && !providerTooltipContains(event.relatedTarget)) {
-    closeProviderTooltip();
-  }
-});
-$('providerDialog').addEventListener('click', event => {
-  const trigger = event.target.closest('[data-provider-help]');
-  if (trigger) {
-    // 说明图标不是 label 或 summary 的操作，点击不能误切开关、折叠高级区或提交。
-    event.preventDefault();
-    event.stopPropagation();
-    openProviderTooltip(trigger);
-  } else if (!providerTooltipContains(event.target)) closeProviderTooltip();
-});
-$('providerDialog').addEventListener('keydown', event => {
-  if (event.key === 'Escape' && providerTooltipTrigger) {
-    // 说明层不消费 Esc，让浏览器继续执行 dialog 的默认关闭行为。
-    closeProviderTooltip();
-  }
-});
+for (const dialog of [$('providerDialog'), $('providerRoomLimitsDialog')]) {
+  dialog.addEventListener('pointerover', event => {
+    if (providerTooltipContains(event.target)) clearTimeout(providerTooltipCloseTimer);
+    const trigger = event.target.closest('[data-provider-help]');
+    if (trigger && providerTooltipTrigger !== trigger) openProviderTooltip(trigger);
+  });
+  dialog.addEventListener('pointerout', event => {
+    if (providerTooltipContains(event.target) && !providerTooltipContains(event.relatedTarget) &&
+        document.activeElement !== providerTooltipTrigger) {
+      providerTooltipCloseTimer = setTimeout(closeProviderTooltip, 120);
+    }
+  });
+  dialog.addEventListener('focusin', event => {
+    const trigger = event.target.closest('[data-provider-help]');
+    if (trigger) openProviderTooltip(trigger);
+  });
+  dialog.addEventListener('focusout', event => {
+    if (event.target === providerTooltipTrigger && !providerTooltipContains(event.relatedTarget)) {
+      closeProviderTooltip();
+    }
+  });
+  dialog.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-provider-help]');
+    if (trigger) {
+      // 说明图标不是 label 或 summary 的操作，点击不能误切开关、折叠高级区或提交。
+      event.preventDefault();
+      event.stopPropagation();
+      openProviderTooltip(trigger);
+    } else if (!providerTooltipContains(event.target)) closeProviderTooltip();
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && providerTooltipTrigger) {
+      // 说明层不消费 Esc，让浏览器继续执行 dialog 的默认关闭行为。
+      closeProviderTooltip();
+    }
+  });
+  dialog.addEventListener('close', () => closeProviderTooltip());
+}
 $('providerFields').addEventListener('scroll', () => closeProviderTooltip());
 window.addEventListener('resize', () => closeProviderTooltip());
-$('providerDialog').addEventListener('close', () => closeProviderTooltip());
 $('providerClose').onclick = () => $('providerDialog').close();
+function editProviderRoomLimits(provider) {
+  if (!provider) return;
+  closeProviderTooltip();
+  roomLimitsProvider = provider.id;
+  $('providerRoomLimitsTitle').dataset.name = provider.name;
+  $('providerRoomLimitsTitle').textContent = t('idpRoomLimitsTitle', {name: provider.name});
+  $('providerPrivateRoomLimit').value = String(provider.roomLimits?.privateRooms ?? 1);
+  $('providerPublicRoomLimit').value = String(provider.roomLimits?.publicRooms ?? 2);
+  $('providerRoomLimitsError').textContent = '';
+  delete $('providerRoomLimitsError').dataset.i18n;
+  $('providerRoomLimitsDialog').showModal();
+  // 不能让标题后的说明图标成为初始焦点，否则打开弹窗就会展开提示。
+  $('providerPrivateRoomLimit').focus({preventScroll: true});
+}
+$('providerRoomLimitsClose').onclick = () => $('providerRoomLimitsDialog').close();
+$('providerRoomLimitsForm').onsubmit = async event => {
+  event.preventDefault();
+  if ($('providerRoomLimitsSave').disabled || !roomLimitsProvider) return;
+  const privateRooms = Number($('providerPrivateRoomLimit').value);
+  const publicRooms = Number($('providerPublicRoomLimit').value);
+  if (![privateRooms, publicRooms].every(value => Number.isInteger(value) && value >= 0 && value <= 2147483647) ||
+      !$('providerPrivateRoomLimit').value.trim() || !$('providerPublicRoomLimit').value.trim()) {
+    $('providerRoomLimitsError').dataset.i18n = 'idpRoomLimitsInvalid';
+    $('providerRoomLimitsError').textContent = t('idpRoomLimitsInvalid');
+    return;
+  }
+  const providerId = roomLimitsProvider;
+  $('providerRoomLimitsSave').disabled = true;
+  $('providerRoomLimitsError').textContent = '';
+  delete $('providerRoomLimitsError').dataset.i18n;
+  try {
+    const updated = await api('/identity-providers/' + providerId + '/room-limits', {
+      method: 'PUT', body: JSON.stringify({privateRooms, publicRooms}),
+    });
+    identityProviders = identityProviders.map(provider => provider.id === updated.id ? updated : provider);
+    renderIdentityProviders();
+    if (roomLimitsProvider === providerId) $('providerRoomLimitsDialog').close();
+    banner(t('idpRoomLimitsSaved'), true);
+  } catch (_) {
+    $('providerRoomLimitsError').dataset.i18n = 'idpSaveError';
+    $('providerRoomLimitsError').textContent = t('idpSaveError');
+  } finally { $('providerRoomLimitsSave').disabled = false; }
+};
 $('newProvider').onclick = () => editProvider(null);
 $('externalEnabled').onchange = async event => {
   const enabled = event.target.checked;
@@ -450,6 +506,10 @@ $('externalEnabled').onchange = async event => {
 $('providers').onclick = async event => {
   const edit = event.target.closest('[data-edit-provider]');
   if (edit) { editProvider(identityProviders.find(p => p.id === edit.dataset.editProvider)); return; }
+  const authorize = event.target.closest('[data-authorize-provider]');
+  if (authorize) {
+    editProviderRoomLimits(identityProviders.find(p => p.id === authorize.dataset.authorizeProvider)); return;
+  }
   const remove = event.target.closest('[data-delete-provider]');
   if (!remove || !confirm(t('idpDeleteConfirm'))) return;
   try {

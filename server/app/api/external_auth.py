@@ -41,7 +41,10 @@ class Poll(service.ExternalAuthModel):
 
 def admin_provider(p: IdentityProvider) -> dict[str, Any]:
     result = service.config(p).model_dump(by_alias=True, exclude={"client_secret"})
-    return {**result, "id": p.id, "hasSecret": bool(p.secret_encrypted)}
+    return {
+        **result, "id": p.id, "hasSecret": bool(p.secret_encrypted),
+        "roomLimits": {"privateRooms": p.private_room_limit, "publicRooms": p.public_room_limit},
+    }
 
 
 @router.get("/admin/identity-providers")
@@ -126,6 +129,20 @@ async def delete_provider(provider_id: str, session: SessionDep, _: AdminDep) ->
         raise ConflictError(t("external.provider_has_users"), code="provider_in_use")
     await session.execute(delete(IdentityProvider).where(IdentityProvider.id == provider_id))
     return Response(status_code=204)
+
+
+@router.put("/admin/identity-providers/{provider_id}/room-limits")
+async def update_room_limits(
+    provider_id: str, payload: service.ProviderRoomLimits, session: SessionDep, _: AdminDep
+) -> dict[str, Any]:
+    p = await session.get(IdentityProvider, provider_id)
+    if p is None:
+        raise ValidationError(t("external.provider_missing"))
+    # 建房权限与认证配置分开保存，调整额度不应撤销正在进行的登录。
+    p.private_room_limit = payload.private_rooms
+    p.public_room_limit = payload.public_rooms
+    await session.flush()
+    return admin_provider(p)
 
 
 @router.post("/auth/external/{provider_id}/start")

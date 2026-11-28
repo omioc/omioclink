@@ -1082,6 +1082,18 @@ MESSAGES: Final[dict[str, dict[Locale, str]]] = {
         ),
         "ko": "클라이언트 반환 URL은 루프백 또는 OmiocLink 스킴만 허용됩니다",
     },
+    "external.private_room_limit": {
+        "zh": "私密房间数量已达上限；每个用户最多可创建 {limit} 个私密房间",
+        "en": "Private room limit reached; each user can create up to {limit} private rooms",
+        "ja": "非公開ルームの上限に達しました；ユーザーごとに最大 {limit} 個まで作成できます",
+        "ko": "비공개 방 한도에 도달했습니다; 사용자당 비공개 방을 최대 {limit}개 만들 수 있습니다",
+    },
+    "external.public_room_limit": {
+        "zh": "公开房间数量已达上限；每个用户最多可创建 {limit} 个公开房间",
+        "en": "Public room limit reached; each user can create up to {limit} public rooms",
+        "ja": "公開ルームの上限に達しました；ユーザーごとに最大 {limit} 個まで作成できます",
+        "ko": "공개 방 한도에 도달했습니다; 사용자당 공개 방을 최대 {limit}개 만들 수 있습니다",
+    },
     "external.config_field": {
         "zh": "配置字段 {field} 不合法；请检查类型、格式和长度",
         "en": "Invalid configuration field {field}; check its type, format and length",
