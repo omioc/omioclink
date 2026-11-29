@@ -332,7 +332,7 @@
   }
 
   /* 子账号表嵌在账号行里：表头贴不到滚动容器顶部，位置改回静态；
-     它的分页也走面板里的 .pager / .page-btn，和账号表同一个样子 */
+     子账号只有几个，不分页，所以这块也没有页脚 */
   .children-table thead th { position: static; }
   /* 子账号列表是嵌出来的独立区块，不跟外层斑马纹走：表头保持色带，
      数据行统一铺一个底色，鼠标移上去才和表头同色；承载它的外层单元也铺同色，
@@ -340,11 +340,6 @@
   tbody tr[data-children-row] td,
   .children-table tbody tr td { background: var(--row-tint); }
   .children-table tbody tr:hover td { background: var(--head-tint); }
-  .children-foot {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 6px 2px; color: var(--muted); font-size: 12.5px;
-  }
-  .children-foot .spacer { flex: 1; }
 
   .pill {
     display: inline-flex; align-items: center; gap: 5px;
