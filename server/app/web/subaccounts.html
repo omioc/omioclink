@@ -1,17 +1,407 @@
 <!doctype html>
-<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OmiocLink</title>
+<html lang="zh" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OmiocLink</title>
 <style nonce="__NONCE__">
-:root{color-scheme:light;--bg:#f5f7fa;--surface:#fff;--field:#f0f3f6;--ink:#18232e;--muted:#647587;--accent:#0b8250;--danger:#c63346;--line:#e5eaf0}
-html[data-theme=dark]{color-scheme:dark;--bg:#0b1016;--surface:#141b23;--field:#1c2530;--ink:#e5edf7;--muted:#93a2b5;--accent:#34d399;--danger:#fb7185;--line:#27313e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}button,input,select{font:inherit;color:var(--ink);border:1px solid transparent;border-radius:6px;background:var(--field);height:34px;padding:0 11px}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(.95)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:var(--accent);color:#fff}html[data-theme=dark] .primary{color:#052016}.danger{color:var(--danger)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 0}h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 18px}.controls,.toolbar,.actions,.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap}main{max-width:1100px;margin:auto;padding:0 24px 32px}.card{padding:24px;background:var(--surface);border-radius:14px;margin-bottom:16px}#login{max-width:420px;margin:12vh auto 0}#providers{display:flex;gap:12px;flex-wrap:wrap}#providers button{width:42px;height:42px;padding:8px}#providers img{height:24px;width:24px;object-fit:contain}#providers svg,.actions svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.muted{color:var(--muted);font-size:12px}.toolbar{justify-content:space-between;margin-bottom:18px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th{text-align:left;color:var(--muted);font-size:12px;font-weight:500}th,td{padding:12px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}.actions{justify-content:flex-end}.actions button{width:30px;height:30px;padding:6px}.pager{justify-content:flex-end;margin-top:16px}#message{color:var(--danger);min-height:20px;margin:8px 0;overflow-wrap:anywhere}[hidden]{display:none!important}dialog{width:min(440px,calc(100vw - 32px));padding:24px;border:0;border-radius:14px;background:var(--surface);color:var(--ink)}dialog::backdrop{background:#0008;backdrop-filter:blur(5px)}label{display:grid;gap:6px;margin-bottom:16px;color:var(--muted);font-size:12px}label input{width:100%;font-size:14px}dialog .actions{margin-top:20px}.help{position:relative;display:inline-flex;align-items:center;gap:6px}.info{border:0;background:none;padding:0;width:18px;height:18px;color:var(--muted);border-radius:50%;cursor:help}.tooltip{display:none;position:absolute;left:0;top:24px;z-index:3;width:280px;padding:10px 12px;border-radius:7px;background:var(--field);color:var(--ink);font-size:12px}.info:hover+.tooltip,.info:focus-visible+.tooltip{display:block}iframe{display:none}#appReturn{border-left:3px solid var(--accent)}#formError{color:var(--danger);font-size:12px}
-@media(max-width:600px){main{padding:0 14px 20px}.card{padding:18px}#query{max-width:100%;width:100%}.toolbar>*{flex-grow:1}}
-</style></head><body><main>
-<header><h1>OmiocLink · <span data-t="title"></span></h1><div class="controls"><select id="language" aria-label="Language"><option value="zh">中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option></select><button id="theme" data-t="theme"></button><button id="logout" data-t="logout" hidden></button></div></header>
-<div id="message" role="alert"></div>
-<section class="card" id="login"><h2 data-t="sign_in"></h2><div id="providers"></div><p id="noProviders" class="muted" data-t="no_providers" hidden></p></section>
-<section class="card" id="appReturn" hidden><p data-t="open_help"></p><button class="primary" id="openApp" data-t="open_app"></button></section>
-<section class="card" id="panel" hidden><div class="toolbar"><div><h2 id="identity"></h2><span id="quota" class="muted"></span></div><button class="primary" id="create" data-t="create"></button></div><p id="notAuthorized" class="muted" data-t="not_authorized" hidden></p><div class="toolbar"><input id="query" type="search" data-placeholder="search" maxlength="64"><button id="search" data-t="search"></button></div><div class="table"><table><thead><tr><th data-t="username"></th><th data-t="display_name"></th><th></th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty" class="muted" data-t="empty" hidden></p><div class="pager"><span id="page" class="muted"></span><button id="previous" data-t="previous"></button><button id="next" data-t="next"></button></div></section>
-<dialog id="editor"><form id="form"><h2 id="editorTitle"></h2><label><span class="help"><span data-t="username"></span><button type="button" class="info" data-title="username_hint" aria-label="Info">ⓘ</button><span class="tooltip" data-t="username_hint"></span></span><input id="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="off"></label><label><span data-t="display_name"></span><input id="displayName" maxlength="48"></label><label><span data-t="password"></span><input id="password" type="password" maxlength="72" autocomplete="new-password"></label><div id="formError" role="alert"></div><div class="actions"><button type="button" id="cancel" data-t="cancel"></button><button type="submit" class="primary" id="save" data-t="save"></button></div></form></dialog>
+  /* ---------------------------------------------------------------- 主题令牌
+     子账号页和 /admin 是同一套界面语言：令牌逐字照搬（只留本页用得到的），
+     这样两个页面并排看是同一个产品。要改配色请两边一起改，别在这里另立一套。 */
+  :root {
+    color-scheme: light;
+    --canvas: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #f2f4f7;
+    --surface-3: #e9edf1;
+    --row-tint: rgba(16, 24, 40, .028);
+    --head-tint: rgba(16, 24, 40, .045);
+    --line: #e5e7eb;
+    --line-soft: rgba(16, 24, 40, .07);
+    --line-strong: #d6dae0;
+    --ink: #14181d;
+    --ink-2: #464f5a;
+    --muted: #7c858f;
+    --accent: #12a150;
+    --accent-ink: #0b7a3b;
+    --accent-soft: #e7f6ec;
+    --danger: #c63c3c;
+    --danger-soft: #fdecec;
+    --warn: #a96a00;
+    --warn-soft: #fdf3e2;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #0d1014;
+    --surface: #141920;
+    --surface-2: #1b222b;
+    --surface-3: #232c36;
+    --row-tint: rgba(255, 255, 255, .035);
+    --head-tint: rgba(255, 255, 255, .055);
+    --line: #232b35;
+    --line-soft: rgba(255, 255, 255, .07);
+    --line-strong: #2f3944;
+    --ink: #e8ecf1;
+    --ink-2: #b3bcc7;
+    --muted: #7f8a97;
+    --accent: #34d399;
+    --accent-ink: #6ee7b7;
+    --accent-soft: rgba(52, 211, 153, .13);
+    --danger: #f27c7c;
+    --danger-soft: rgba(242, 124, 124, .13);
+    --warn: #e3a44a;
+    --warn-soft: rgba(227, 164, 74, .13);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  /* 与 /admin 一致：页面本身不滚，滚动发生在 .panel-body 里 */
+  body {
+    margin: 0; background: var(--canvas); color: var(--ink);
+    font: 14px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-ink); }
+  .num { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  /* 输入框不画轮廓：聚焦只用底色区分（Chrome 对文本框连鼠标点击也算 focus-visible） */
+  input:focus-visible, select:focus-visible { outline: none; }
+
+  /* ------------------------------------------------------------------ 按钮 */
+  button {
+    font: inherit; color: var(--ink); background: var(--surface-2);
+    border: 1px solid transparent; border-radius: 5px;
+    height: 32px; padding: 0 12px; gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  button:hover:not(:disabled) { background: var(--surface-3); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+  html[data-theme="dark"] button.primary { color: #06170f; }
+  button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+  button.ghost { background: transparent; color: var(--ink-2); }
+  button.ghost:hover:not(:disabled) { background: var(--surface-2); }
+  button.small { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 5px; }
+  button svg { width: 14px; height: 14px; display: block; }
+  .icon-btn {
+    width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center;
+    font-size: 15px; line-height: 1;
+  }
+  /* 行尾操作：无边框的图标按钮，悬停才上底色 */
+  .icon-action {
+    width: 28px; height: 28px; padding: 0; border: none; background: transparent;
+    border-radius: 5px; display: inline-grid; place-items: center; vertical-align: middle;
+    color: var(--ink-2);
+  }
+  .icon-action + .icon-action { margin-left: 2px; }
+  .icon-action:hover:not(:disabled) { background: var(--line-soft); }
+  .icon-action.danger { color: var(--danger); }
+  .icon-action.danger:hover:not(:disabled) { background: var(--danger-soft); }
+  .icon-action svg { width: 15px; height: 15px; display: block; }
+  .icon-action.accent { color: var(--accent); }
+  .strong { font-weight: 600; }
+  .dim { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+  input[type=text], input[type=password], input[type=search] {
+    font: inherit; color: var(--ink); background: var(--surface-2);
+    border: 1px solid transparent; border-radius: 5px;
+    height: 32px; padding: 0 11px; min-width: 0;
+    transition: background .15s, box-shadow .15s;
+  }
+  /* 聚焦只把底色压深一档：不加描边，靠色差把输入框和卡片分开 */
+  input:focus { background: var(--surface-3); }
+  input::placeholder { color: var(--muted); }
+  /* 搜索框的「清空」：浏览器自带的叉用系统强调色，直接藏掉换主题色的 */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+  .search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 22px; height: 22px; padding: 0; border: none; background: transparent;
+    border-radius: 5px; display: none; place-items: center; color: var(--accent);
+  }
+  .search-clear[data-visible="true"] { display: grid; }
+  .search-clear:hover:not(:disabled) { background: var(--line-soft); }
+  .search-clear svg { width: 13px; height: 13px; display: block; }
+
+  /* -------------------------------------------------------------- 页面骨架 */
+  .main {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 18px 22px 16px; flex: 1; min-height: 0;
+  }
+  .page-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .head-titles { min-width: 0; }
+  .page-head h1 { font-size: 20px; margin: 0; letter-spacing: -.015em; }
+  .page-head p { margin: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 提示放在标题行的空白处，和 /admin 的 banner 同一个位置 */
+  .head-notice { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; }
+  .head-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; flex: none; }
+  .whoami {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--ink-2);
+    max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .whoami::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex: none; }
+  #message {
+    padding: 5px 11px; border-radius: 8px; font-size: 12px;
+    background: var(--danger-soft); color: var(--danger);
+    max-width: min(46vw, 460px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #message:empty { display: none; }
+
+  /* ------------------------------------------------------ 面板（列表主体） */
+  .panel {
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+    background: var(--surface); border-radius: 16px; overflow: hidden;
+  }
+  .panel-toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 14px 20px; min-height: 56px; background: var(--surface);
+  }
+  .panel-toolbar .spacer { flex: 1; }
+  .search-field { position: relative; display: inline-flex; align-items: center; flex: 0 1 240px; min-width: 160px; }
+  .search-field .search-icon {
+    position: absolute; left: 10px; display: grid; place-items: center;
+    color: var(--muted); pointer-events: none;
+  }
+  .search-field .search-icon svg { width: 14px; height: 14px; display: block; }
+  .search-field input { width: 100%; padding-left: 32px; padding-right: 30px; }
+  #create { display: inline-flex; align-items: center; gap: 6px; }
+  #create svg { width: 14px; height: 14px; }
+  .panel-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 20px 12px; }
+  .panel-foot {
+    display: flex; align-items: center; gap: 10px; padding: 12px 20px;
+    color: var(--muted); font-size: 12.5px;
+  }
+  .panel-foot .spacer { flex: 1; }
+
+  /* ------------------------------------------------------------------ 表格 */
+  /* 表头是一条浅色带、行与行之间靠斑马纹区分（没有分割线），操作是行尾的图标 */
+  table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
+  thead th {
+    position: sticky; top: 0; z-index: 1;
+    text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted);
+    background: var(--head-tint); padding: 10px 16px; white-space: nowrap;
+  }
+  /* 表体左右已是 20px 面板内边距：色带就从这条边界起，首列收回 6px 免得文字跟着往里缩 */
+  thead th:first-child { padding-left: 14px; border-radius: 10px 0 0 10px; }
+  thead th:last-child { border-radius: 0 10px 10px 0; }
+  tbody td {
+    padding: 12px 16px; font-size: 13px; vertical-align: middle; white-space: nowrap;
+    border: none;
+  }
+  tbody td:first-child { padding-left: 14px; }
+  /* 斑马纹从第二行开始：第一行留白，和第二行交替，看起来更像「一条条」的行 */
+  tbody tr:nth-child(even) td { background: var(--row-tint); }
+  tbody tr:hover td { background: var(--head-tint); }
+  tbody tr td:first-child { border-radius: 10px 0 0 10px; }
+  tbody tr td:last-child { border-radius: 0 10px 10px 0; }
+  td.actions { text-align: right; white-space: nowrap; }
+  thead th.actions { text-align: right; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 1px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-2); color: var(--ink-2);
+    /* 抵消左右内边距：胶囊里的文字与表头文字落在同一条左边界上 */
+    margin-left: -9px;
+  }
+  .pill.on { background: var(--accent-soft); color: var(--accent-ink); }
+  .pill.off { background: var(--danger-soft); color: var(--danger); }
+  .empty { padding: 34px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  /* 分页：圆角方块页码，当前页填充强调色 */
+  .pager { display: inline-flex; align-items: center; gap: 4px; }
+  .page-btn {
+    min-width: 28px; height: 28px; padding: 0 8px; border: none;
+    background: var(--surface-2); color: var(--ink-2);
+    border-radius: 5px; font-size: 12.5px; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .page-btn:hover:not(:disabled):not(.active) { background: var(--line-soft); }
+  .page-btn.active { background: var(--accent); color: #fff; }
+  html[data-theme="dark"] .page-btn.active { color: #06170f; }
+  .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .page-gap { color: var(--muted); font-size: 12px; padding: 0 2px; }
+
+  /* 自绘下拉：原生 <select> 展开的列表是系统画的，改不出主题样式 */
+  .select {
+    position: relative; display: inline-flex; align-items: center; gap: 5px;
+    height: 28px; padding: 0 8px 0 10px; border-radius: 5px;
+    background: var(--surface-2); color: var(--ink-2);
+    font-size: 12.5px; cursor: pointer; user-select: none;
+  }
+  .select:hover { background: var(--surface-3); }
+  .select-value { font-variant-numeric: tabular-nums; }
+  .select-caret { width: 12px; height: 12px; }
+  .select-menu {
+    position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20;
+    min-width: 88px; padding: 4px; display: grid; gap: 2px;
+    background: var(--surface-2); border-radius: 10px;
+  }
+  html[data-theme="dark"] .select-menu { background: var(--surface-3); }
+  .select-menu[hidden] { display: none; }
+  .select-option {
+    width: 100%; height: 28px; padding: 0 12px; border: none; background: transparent;
+    border-radius: 5px; justify-content: flex-start; color: var(--ink-2);
+    font-size: 12.5px; font-variant-numeric: tabular-nums;
+  }
+  .select-option:hover:not(:disabled) { background: var(--surface-3); }
+  html[data-theme="dark"] .select-option:hover:not(:disabled) { background: var(--surface-2); }
+  .select-option[aria-selected="true"] { color: var(--accent-ink); font-weight: 600; }
+  /* 语言菜单：外观复用 .select-menu，但它挂在头部按钮下方，所以改成向下弹 */
+  .lang-wrap { position: relative; display: inline-flex; }
+  .lang-wrap .select-menu { top: calc(100% + 6px); bottom: auto; min-width: 168px; }
+  .lang-wrap .select-option { white-space: nowrap; }
+
+  /* ------------------------------------------------------- 登录 / 唤回卡片 */
+  #login, #appReturn {
+    margin: auto; width: min(420px, 100%);
+    padding: 24px 26px 26px; background: var(--surface); border-radius: 18px;
+  }
+  #appReturn { width: min(520px, 100%); }
+  #login h2 { font-size: 15.5px; margin: 0 0 18px; letter-spacing: -.01em; }
+  #providers { display: flex; gap: 10px; flex-wrap: wrap; }
+  #providers button { width: 42px; height: 42px; padding: 8px; border-radius: 10px; }
+  #providers img { height: 24px; width: 24px; object-fit: contain; }
+  #providers svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #appReturn p { margin: 0 0 16px; color: var(--ink-2); font-size: 13px; }
+  iframe { display: none; }
+
+  /* ------------------------------------------------------------------ 弹窗 */
+  dialog {
+    border: none; border-radius: 18px; padding: 20px 22px;
+    background: var(--surface); color: var(--ink); width: min(460px, 92vw);
+  }
+  dialog::backdrop { background: rgba(9, 13, 18, .55); backdrop-filter: blur(2px); }
+  dialog h3 { margin: 0 0 14px; font-size: 15.5px; letter-spacing: -.01em; }
+  .grid-form { display: grid; gap: 12px; }
+  .field { display: grid; gap: 5px; }
+  .field > label { font-size: 12px; color: var(--muted); }
+  .field input { width: 100%; }
+  .form-error { color: var(--danger); font-size: 12px; min-height: 18px; padding-top: 8px; }
+  dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .help { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .info {
+    width: 20px; height: 20px; flex: none; padding: 2px;
+    border: none; background: transparent; color: var(--muted); border-radius: 50%; cursor: help;
+  }
+  .info:hover:not(:disabled), .info:focus-visible { background: var(--surface-2); color: var(--ink-2); }
+  .tooltip {
+    display: none; position: absolute; left: 0; top: 24px; z-index: 30;
+    width: max-content; max-width: min(320px, 84vw); padding: 9px 12px; border-radius: 7px;
+    background: var(--surface-3); color: var(--ink); font-size: 12px; line-height: 1.65;
+    text-align: left; overflow-wrap: anywhere;
+  }
+  .info:hover + .tooltip, .info:focus-visible + .tooltip { display: block; }
+
+  /* 细滚动条：只在表格体里出现，看起来是「面板在滚」而不是页面在滚 */
+  .panel-body, dialog { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .panel-body::-webkit-scrollbar { width: 9px; height: 9px; }
+  .panel-body::-webkit-scrollbar-thumb {
+    background: var(--line-strong); border-radius: 999px; border: 2px solid var(--surface);
+  }
+
+  @media (max-width: 720px) {
+    .main { padding: 14px; gap: 11px; }
+    .page-head { flex-wrap: wrap; gap: 10px; }
+    .head-actions { margin-left: 0; }
+    .search-field { flex: 1 1 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head><body><main class="main">
+  <div class="page-head">
+    <div class="head-titles">
+      <h1>OmiocLink · <span data-t="title"></span></h1>
+      <p id="quota"></p>
+    </div>
+    <div class="head-notice"><span id="message" role="alert"></span></div>
+    <div class="head-actions">
+      <span class="whoami" id="whoami" hidden></span>
+      <div class="lang-wrap">
+        <button class="icon-btn ghost" id="langBtn" data-title="lang_switch" aria-haspopup="true" aria-expanded="false">中</button>
+        <div class="select-menu" id="langMenu" hidden></div>
+      </div>
+      <button class="icon-btn ghost" id="themeBtn" data-title="theme">◐</button>
+      <button class="icon-btn ghost" id="refreshBtn" data-title="refresh" hidden>⟳</button>
+      <button class="ghost small" id="logout" data-t="logout" hidden></button>
+    </div>
+  </div>
+
+  <section id="login">
+    <h2 data-t="sign_in"></h2>
+    <div id="providers"></div>
+    <p id="noProviders" class="hint" data-t="no_providers" hidden></p>
+  </section>
+
+  <section id="appReturn" hidden>
+    <p data-t="open_help"></p>
+    <button class="primary" id="openApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9.5 7H17v7.5"></path></svg><span data-t="open_app"></span></button>
+  </section>
+
+  <section class="panel" id="panel" hidden>
+    <div class="panel-toolbar" id="notAuthorizedBar" hidden>
+      <span class="hint" id="notAuthorized" data-t="not_authorized"></span>
+    </div>
+    <div class="panel-toolbar">
+      <label class="search-field" data-title="search_title">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"></circle><path d="M16 16l4.5 4.5"></path></svg>
+        </span>
+        <input id="query" type="search" maxlength="64" data-placeholder="search">
+        <button type="button" class="search-clear" id="queryClear" data-title="search_clear" data-visible="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </label>
+      <div class="spacer"></div>
+      <button class="primary" id="create">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span data-t="create"></span>
+      </button>
+    </div>
+    <div class="panel-body" id="list">
+      <table id="table">
+        <thead><tr>
+          <th scope="col" data-t="username"></th>
+          <th scope="col" data-t="display_name"></th>
+          <th scope="col" data-t="status"></th>
+          <th scope="col" class="actions" data-t="actions"></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" data-t="empty" hidden></div>
+    </div>
+    <div class="panel-foot">
+      <span id="summary" class="dim"></span>
+      <div class="spacer"></div>
+      <span class="hint" data-t="per_page"></span>
+      <div class="select" id="pageSize" role="button" tabindex="0" data-title="per_page_aria"></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </section>
+
+  <dialog id="editor"><form id="form">
+    <h3 id="editorTitle"></h3>
+    <div class="grid-form">
+      <div class="field">
+        <label for="username"><span class="help"><span data-t="username"></span><button type="button" class="info" data-title="username_hint" aria-label="Info">ⓘ</button><span class="tooltip" data-t="username_hint"></span></span></label>
+        <input id="username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="displayName" data-t="display_name"></label>
+        <input id="displayName" type="text" maxlength="48">
+      </div>
+      <div class="field">
+        <label for="password" data-t="password"></label>
+        <input id="password" type="password" maxlength="72" autocomplete="new-password">
+      </div>
+    </div>
+    <div id="formError" class="form-error" role="alert"></div>
+    <div class="foot">
+      <button type="button" id="cancel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg><span data-t="cancel"></span></button>
+      <button type="submit" class="primary" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"></path></svg><span data-t="save"></span></button>
+    </div>
+  </form></dialog>
+
 <script nonce="__NONCE__">const CONFIG=__CONFIG__;
 __SCRIPT__
 </script></main></body></html>

@@ -8,6 +8,12 @@ TEXTS = {
         "관리자가 이 하위 계정을 비활성화했습니다; 관리자에게 문의하세요",
     ],
     "title": ["子账号管理", "Subaccount management", "サブアカウント管理", "하위 계정 관리"],
+    "signed_in": [
+        "已登录 {user}",
+        "Logged in as {user}",
+        "{user} でログイン中",
+        "{user}(으)로 로그인됨",
+    ],
     "sign_in": [
         "使用第三方主账号登录",
         "Sign in with an external main account",
@@ -64,6 +70,8 @@ TEXTS = {
     ],
     "username": ["用户名", "Username", "ユーザー名", "사용자 이름"],
     "display_name": ["昵称", "Display name", "表示名", "표시 이름"],
+    "status": ["状态", "Status", "状態", "상태"],
+    "actions": ["操作", "Actions", "操作", "작업"],
     "password": ["密码", "Password", "パスワード", "비밀번호"],
     "password_keep": [
         "留空保留原密码",
@@ -93,6 +101,13 @@ TEXTS = {
         "ユーザー名・表示名で検索",
         "사용자 이름 또는 표시 이름 검색",
     ],
+    "search_title": [
+        "按用户名或昵称搜索，回车确认",
+        "Search by username or display name; press Enter",
+        "ユーザー名・表示名で検索し、Enter で確定",
+        "사용자 이름 또는 표시 이름으로 검색하고 Enter로 확인",
+    ],
+    "search_clear": ["清空搜索", "Clear search", "検索をクリア", "검색 지우기"],
     "empty": ["暂无子账号", "No subaccounts", "サブアカウントはありません", "하위 계정이 없습니다"],
     "quota": [
         "已使用 {count} / {limit}",
@@ -128,12 +143,26 @@ TEXTS = {
     "loading": ["正在加载…", "Loading…", "読み込み中…", "불러오는 중…"],
     "previous": ["上一页", "Previous", "前へ", "이전"],
     "next": ["下一页", "Next", "次へ", "다음"],
-    "page": [
-        "第 {page} 页；共 {total} 个",
-        "Page {page}; {total} total",
-        "{page} ページ；合計 {total} 件",
-        "{page}페이지; 총 {total}개",
+    "summary": [
+        "共 {total} 个子账号",
+        "{total} subaccounts",
+        "サブアカウント {total} 件",
+        "하위 계정 {total}개",
+    ],
+    "per_page": ["每页", "Per page", "1 ページあたり", "페이지당"],
+    "per_page_aria": [
+        "每页数量",
+        "Items per page",
+        "1 ページあたりの件数",
+        "페이지당 개수",
     ],
     "saved": ["已保存", "Saved", "保存しました", "저장했습니다"],
     "theme": ["切换主题", "Switch theme", "テーマ切替", "테마 전환"],
+    "refresh": ["立即刷新", "Refresh now", "今すぐ更新", "지금 새로고침"],
+    "lang_switch": ["切换语言", "Switch language", "言語を切り替え", "언어 전환"],
+    "lang_auto": ["跟随系统", "Follow system", "システムに従う", "시스템 설정 따르기"],
+    "lang_zh": ["中文", "中文", "中文", "中文"],
+    "lang_en": ["English", "English", "English", "English"],
+    "lang_ja": ["日本語", "日本語", "日本語", "日本語"],
+    "lang_ko": ["한국어", "한국어", "한국어", "한국어"],
 }
