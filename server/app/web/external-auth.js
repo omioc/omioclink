@@ -7,6 +7,8 @@ let roomLimitsProvider = null;
 let providersLoading = null;
 const expandedSubaccounts = new Set();
 const subaccountOffsets = new Map();
+// 每个主账号最近一次画出来的子账号区：父表重画时先同步画回去，再后台刷新
+const subaccountHtml = new Map();
 
 function bindSubaccountExpansions() {
   $('users').querySelectorAll('[data-expand-children]').forEach(button => {
@@ -14,19 +16,32 @@ function bindSubaccountExpansions() {
     let offset = subaccountOffsets.get(id) || 0;
     const container = $('users').querySelector(`[data-children="${id}"]`);
     const row = $('users').querySelector(`[data-children-row="${id}"]`);
+    // 内容和上次一致时不动 DOM：父表每 10 秒重画一次，重复写 innerHTML 会让这一块闪
+    const paint = html => {
+      const stale = subaccountHtml.get(id) !== html;
+      subaccountHtml.set(id, html);
+      if (stale || !container.firstChild) container.innerHTML = html;
+    };
     const load = async () => {
       const data = await api(`/users/${id}/subaccounts?limit=100&offset=${offset}`);
       if (!container.isConnected) return;
       if (offset && offset >= data.total) {
         offset = Math.max(0, offset - 100); subaccountOffsets.set(id, offset); return load();
       }
-      container.innerHTML = data.items.length ? `<table><tbody>${data.items.map(user => `<tr>
-        <td><span class="uid num">#${user.id}</span>${esc(user.username)}</td><td>${esc(user.displayName)}</td>
-        <td>${esc(t(user.disabled ? 'userDisabled' : user.online ? 'userOnline' : 'userOffline'))}</td>
-        <td class="actions"><button class="icon-action" data-child-toggle="${user.id}" data-disabled="${user.disabled}" title="${esc(t(user.disabled ? 'userEnableTitle' : 'userDisableTitle'))}">${user.disabled ? ICON.check : ICON.ban}</button>
+      paint(data.items.length ? `<table class="children-table"><thead><tr>
+        <th scope="col">${esc(t('tabAccounts'))}</th><th scope="col">${esc(t('colNickname'))}</th>
+        <th scope="col">${esc(t('colStatus'))}</th><th scope="col" class="actions">${esc(t('colActions'))}</th>
+      </tr></thead><tbody>${data.items.map(user => `<tr>
+        <td><span class="uid num">#${user.id}</span><span class="strong">${esc(user.username)}</span></td><td>${esc(user.displayName)}</td>
+        <td>${user.disabled ? `<span class="pill off">${esc(t('userDisabled'))}</span>` : (user.online ? `<span class="pill on">${esc(t('userOnline'))}</span>` : `<span class="pill">${esc(t('userOffline'))}</span>`)}</td>
+        <td class="actions"><button class="icon-action${user.disabled ? ' accent' : ''}" data-child-toggle="${user.id}" data-disabled="${user.disabled}" title="${esc(t(user.disabled ? 'userEnableTitle' : 'userDisableTitle'))}">${user.disabled ? ICON.check : ICON.ban}</button>
         <button class="icon-action danger" data-child-delete="${user.id}" title="${esc(t('userDeleteTitle'))}">${ICON.trash}</button></td></tr>`).join('')}</tbody></table>
-        <div class="actions"><button data-child-page="previous" ${offset === 0 ? 'disabled' : ''}>‹</button><span>${offset + 1}–${offset + data.items.length} / ${data.total}</span><button data-child-page="next" ${offset + 100 >= data.total ? 'disabled' : ''}>›</button></div>`
-        : `<div class="empty">${esc(t('idpSubaccountEmpty'))}</div>`;
+        <div class="children-foot"><span>${offset + 1}–${offset + data.items.length} / ${data.total}</span><div class="spacer"></div>
+          <div class="pager"><button class="page-btn" data-child-page="previous" ${offset === 0 ? 'disabled' : ''} aria-label="${esc(t('pagerPrev'))}">‹</button>
+          <button class="page-btn" data-child-page="next" ${offset + 100 >= data.total ? 'disabled' : ''} aria-label="${esc(t('pagerNext'))}">›</button></div></div>`
+        : `<div class="empty">${esc(t('idpSubaccountEmpty'))}</div>`);
+      row.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
     };
     button.onclick = async () => {
       row.hidden = !row.hidden; button.setAttribute('aria-expanded', String(!row.hidden));
@@ -53,9 +68,14 @@ function bindSubaccountExpansions() {
         await load();
       } catch (_) { /* api 已显示错误 */ }
     };
-    // 管理台定时刷新会重画父列表，保留展开和分页，避免刚打开又被自动折叠。
+    // 管理台定时刷新会重画父列表，保留展开和分页；先把上次的内容画回去再刷新，
+    // 否则重画后先是空行、内容到了才展开，看起来像自己在收起又展开。
     if (expandedSubaccounts.has(id)) {
-      row.hidden = false; button.setAttribute('aria-expanded', 'true'); load().catch(() => {});
+      const cached = subaccountHtml.get(id);
+      container.innerHTML = cached || '';
+      row.hidden = !cached;
+      button.setAttribute('aria-expanded', 'true');
+      load().catch(() => {});
     }
   });
 }

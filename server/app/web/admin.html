@@ -318,6 +318,10 @@
   .icon-action svg { width: 15px; height: 15px; display: block; }
   /* 启用（绿）/ 禁用（灰）用两个不同的图标，光看图标就知道点下去会发生什么 */
   .icon-action.accent { color: var(--accent); }
+  /* 子账号展开按钮：收起时箭头朝右（下面还压着一层内容），展开转 90° 指下去。
+     只动 transform，160ms 收尾，和行尾其它图标按钮的 hover 节奏对得上 */
+  .icon-action[data-expand-children] svg { transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+  .icon-action[data-expand-children][aria-expanded="true"] svg { transform: rotate(90deg); }
   .strong { font-weight: 600; }
   .dim { color: var(--muted); }
   /* 账号列里「#编号」在前、用户名在后：编号占固定宽度，用户名首字才对齐
@@ -326,6 +330,15 @@
     display: inline-block; min-width: 40px; margin-right: 10px;
     color: var(--muted); font-size: 12px;
   }
+
+  /* 子账号表嵌在账号行里：表头贴不到滚动容器顶部，位置改回静态；
+     它的分页也走面板里的 .pager / .page-btn，和账号表同一个样子 */
+  .children-table thead th { position: static; }
+  .children-foot {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 6px 2px; color: var(--muted); font-size: 12.5px;
+  }
+  .children-foot .spacer { flex: 1; }
 
   .pill {
     display: inline-flex; align-items: center; gap: 5px;
@@ -833,6 +846,7 @@ const ICON = {
   kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19v-1.3A3.7 3.7 0 0 1 7.2 14h3.3"/><path d="M15.5 12h6"/><path d="M18.8 9l2.8 3-2.8 3"/></svg>',
   ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8.4 12.2l2.6 2.6 4.6-5"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 7 6.5-7 6.5"/></svg>',
 };
 
 // ------------------------------------------------------------------ 多语言
@@ -2267,20 +2281,21 @@ function renderAccounts(data) {
   const page = Math.min(section.page, pagesOf(section));
   if (page !== section.page) { section.page = page; loadAccounts(); return; }
 
+  let html;
   if (!data.items.length) {
     const builtin = accountSource === 'builtin';
     const title = section.query ? 'accountsEmptySearchTitle' :
       builtin ? 'accountsEmptyTitle' : 'idpUsersEmptyTitle';
     const body = section.query ? 'accountsEmptySearchBody' :
       builtin ? 'accountsEmptyBody' : 'idpUsersEmptyBody';
-    $('users').innerHTML = `<div class="empty"><b>${esc(t(title))}</b>${esc(t(body))}</div>`;
+    html = `<div class="empty"><b>${esc(t(title))}</b>${esc(t(body))}</div>`;
   } else {
-    $('users').innerHTML = `<table><thead><tr>
+    html = `<table><thead><tr>
         <th scope="col">${esc(t('tabAccounts'))}</th><th scope="col">${esc(t('colNickname'))}</th><th scope="col">${esc(t('colStatus'))}</th>
         <th scope="col" class="hide-md">${esc(t('colCreatedAt'))}</th><th scope="col" class="actions">${esc(t('colActions'))}</th>
       </tr></thead><tbody>${data.items.map((u) => `
       <tr>
-        <td>${accountSource !== 'builtin' ? `<button class="icon-action" data-expand-children="${u.id}" aria-expanded="false" title="${esc(t('idpSubaccounts'))}" aria-label="${esc(t('idpSubaccounts'))}">⌄</button>` : ''}<span class="uid num">#${u.id}</span><span class="strong">${esc(u.username)}</span></td>
+        <td>${accountSource !== 'builtin' ? `<button class="icon-action" data-expand-children="${u.id}" aria-expanded="false" title="${esc(t('idpSubaccounts'))}" aria-label="${esc(t('idpSubaccounts'))}">${ICON.chevron}</button>` : ''}<span class="uid num">#${u.id}</span><span class="strong">${esc(u.username)}</span></td>
         <td>${esc(u.displayName || '—')}</td>
         <td>${u.disabled
           ? `<span class="pill off">${esc(t('userDisabled'))}</span>`
@@ -2292,11 +2307,17 @@ function renderAccounts(data) {
         </td>
       </tr>${accountSource !== 'builtin' ? `<tr data-children-row="${u.id}" hidden><td colspan="5"><div data-children="${u.id}"></div></td></tr>` : ''}`).join('')}</tbody></table>`;
   }
+  // 定时刷新每 10 秒重走一遍这里：内容没变就别重画，否则展开的子账号区、
+  // 鼠标悬停的高亮都会被重置，看起来就是列表自己在闪、自己收起又展开。
+  if (html !== section.html) {
+    $('users').innerHTML = html;
+    section.html = html;
+    bindAccountActions();
+  }
   $('usersSummary').textContent = section.query
     ? t('accountsSummarySearch', { q: section.query, n: section.total })
     : t('accountsSummary', { n: section.total });
   renderPager('usersPager', section, pagesOf(section), loadAccounts);
-  bindAccountActions();
 }
 
 function bindAccountActions() {
