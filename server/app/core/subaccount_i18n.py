@@ -121,18 +121,11 @@ TEXTS = {
         "このサブアカウントと所有ルーム・友達関係を削除しますか？",
         "이 하위 계정과 방 및 친구 관계를 삭제할까요?",
     ],
-    "open_app": ["打开 OmiocLink", "Open OmiocLink", "OmiocLink を開く", "OmiocLink 열기"],
     "open_confirm": [
         "授权已完成；允许打开 OmiocLink 完成客户端登录？",
         "Authorization complete; open OmiocLink to finish signing in?",
         "認証が完了しました；OmiocLink を開いてログインを完了しますか？",
         "인증이 완료되었습니다; OmiocLink를 열어 로그인을 완료할까요?",
-    ],
-    "open_help": [
-        "客户端登录等待唤回；若浏览器拦截，请点击打开 OmiocLink",
-        "Client sign-in is waiting; if the browser blocks the return, select Open OmiocLink",
-        "アプリへの復帰を待っています；ブロックされた場合は OmiocLink を開くを選んでください",
-        "클라이언트 복귀를 기다립니다; 브라우저가 차단하면 OmiocLink 열기를 선택하세요",
     ],
     "error": [
         "操作失败；请重试",

@@ -197,7 +197,7 @@ async def page(request: Request, settings: SettingsDep) -> HTMLResponse:
             "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": (
                 f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; "
-                "img-src https: http: data:; connect-src 'self'; frame-src http://127.0.0.1:*; "
+                "img-src https: http: data:; connect-src 'self'; "
                 "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
             ),
         },

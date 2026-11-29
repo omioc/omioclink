@@ -86,7 +86,6 @@ function showLogin() {
   if($('editor').open) $('editor').close();
   $('login').hidden = false; $('panel').hidden = true;
   $('whoami').hidden = true; $('refreshBtn').hidden = true; $('logout').hidden = true;
-  $('appReturn').hidden = true;
 }
 function action(name, id) {
   // 动作名与图标名不是一套：禁用用 ban、启用用绿勾、删除用垃圾桶，和 /admin 账号表同一批路径
@@ -118,7 +117,6 @@ function renderPageSize() {
       `<button type="button" class="select-option" data-size="${value}" aria-selected="${value === size}">${value}</button>`).join('')}</div>`;
 }
 function render() {
-  $('appReturn').hidden = !current.clientReturn;
   // 主账号与身份源只在右上角出现一次，卡片里不再重复
   const identity = current.username + ' · ' + current.provider;
   $('whoami').textContent = t('signed_in', {user: identity});
@@ -157,6 +155,9 @@ function editor(user = null) {
   $('formError').textContent = ''; $('editorTitle').textContent = t(user?'edit':'create');
   $('editor').showModal(); $(user ? 'displayName':'username').focus();
 }
+// 浏览器把一次性凭证交回本机客户端。只有顶层跳转才可靠：隐藏帧在部分浏览器会被
+// 本地网络访问策略挡掉，点了允许也没有请求到达客户端（1.0.10 的顶层跳转一直可用）。
+// 所以开在新标签页，管理页留在原处；被弹窗拦截时退回同标签跳转。
 async function openApp() {
   const value = current?.clientReturn;
   if (!value) return;
@@ -166,8 +167,10 @@ async function openApp() {
     location.href = value;
   } else if (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.pathname === '/oauth/complete') {
     if (!confirm(t('open_confirm'))) return;
-    const frame = document.createElement('iframe'); frame.src = value; document.body.appendChild(frame);
-    setTimeout(() => frame.remove(), 10000);
+    const tab = window.open(value, '_blank');
+    if (!tab) { location.href = value; return; }
+    // 客户端领到凭证后这个标签页就是空白了，稍等一下替用户关掉
+    setTimeout(() => { try { tab.close(); } catch (_) { /* 浏览器拒绝时留着即可 */ } }, 2500);
   }
 }
 function search() { offset = 0; load().catch(fail); }
@@ -235,7 +238,6 @@ document.addEventListener('keydown', event => {
   if (langMenuOpen) { langMenuOpen = false; syncLangMenu(); }
   if (sizeMenuOpen) { sizeMenuOpen = false; renderPageSize(); }
 });
-$('openApp').onclick = () => openApp().catch(fail);
 $('create').onclick = () => editor(); $('cancel').onclick = () => $('editor').close();
 $('editor').addEventListener('close',()=>{ $('password').value=''; });
 $('query').addEventListener('input', syncSearchClear);
@@ -280,7 +282,6 @@ async function initialize() {
   try {
     await load();
     if(current?.clientReturn){
-      $('appReturn').hidden=false;
       // 先让管理页完成一帧显示，再弹出唤回确认，避免提示挡住尚未绘制的空白页。
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       await openApp();

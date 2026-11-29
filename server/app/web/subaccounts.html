@@ -253,19 +253,16 @@
   .lang-wrap .select-menu { top: calc(100% + 6px); bottom: auto; min-width: 168px; }
   .lang-wrap .select-option { white-space: nowrap; }
 
-  /* ------------------------------------------------------- 登录 / 唤回卡片 */
-  #login, #appReturn {
+  /* ------------------------------------------------------------ 登录卡片 */
+  #login {
     margin: auto; width: min(420px, 100%);
     padding: 24px 26px 26px; background: var(--surface); border-radius: 18px;
   }
-  #appReturn { width: min(520px, 100%); }
   #login h2 { font-size: 15.5px; margin: 0 0 18px; letter-spacing: -.01em; }
   #providers { display: flex; gap: 10px; flex-wrap: wrap; }
   #providers button { width: 42px; height: 42px; padding: 8px; border-radius: 10px; }
   #providers img { height: 24px; width: 24px; object-fit: contain; }
   #providers svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  #appReturn p { margin: 0 0 16px; color: var(--ink-2); font-size: 13px; }
-  iframe { display: none; }
 
   /* ------------------------------------------------------------------ 弹窗 */
   dialog {
@@ -331,11 +328,6 @@
     <h2 data-t="sign_in"></h2>
     <div id="providers"></div>
     <p id="noProviders" class="hint" data-t="no_providers" hidden></p>
-  </section>
-
-  <section id="appReturn" hidden>
-    <p data-t="open_help"></p>
-    <button class="primary" id="openApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M9.5 7H17v7.5"></path></svg><span data-t="open_app"></span></button>
   </section>
 
   <section class="panel" id="panel" hidden>
