@@ -4,7 +4,14 @@ name: Release
 #
 #   git tag v1.0.3 && git push origin v1.0.3
 #
-# 依次做：版本号校验 → 客户端 Windows / Android 构建 → 服务端镜像构建推送 → 导出离线镜像包 → 建 GitHub Release。
+# 预发布先验一遍，版本号不变、只在 tag 上加 -rc.N：
+#
+#   git tag v1.0.4-rc.1 && git push origin v1.0.4-rc.1
+#
+# 预发布只出客户端产物：跳过镜像构建与离线包（不覆盖 Docker Hub 的 latest），
+# GitHub Release 标成 prerelease，不占 releases/latest 与 README 里的下载链接；
+# 验完在同一个版本上再打一个不带后缀的 tag 就是正式版。
+#
 #
 # 一次发版产出的东西（和三个 README 里的下载/部署说明一一对应）：
 #   omioclink-client-win-x64-<版本>.zip           ← 根 README「Windows 免安装版下载」
@@ -47,17 +54,24 @@ jobs:
     outputs:
       tag: ${{ steps.check.outputs.tag }}
       version: ${{ steps.check.outputs.version }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
       - id: check
         run: |
           set -euo pipefail
-          # tag 形如 v1.0.3：tag 是对外的，version 是不带 v 的版本号（产物文件名用它）
+          # tag 形如 v1.0.3，也可以是预发布 v1.0.4-rc.1：
+          # 后缀只加在 tag 上，版本号（pubspec / pyproject / 产物文件名）始终是正式版本，
+          # 这样同一个版本最后还能再打一个不带后缀的 tag 转正。
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#v}"
+          PRERELEASE=false
+          case "$VERSION" in
+            *-rc.*) PRERELEASE=true; VERSION="${VERSION%%-rc.*}" ;;
+          esac
           PUBSPEC=$(sed -n 's/^version: *\([0-9][^+ ]*\).*/\1/p' client/pubspec.yaml | head -n1)
           PYPROJECT=$(sed -n 's/^version *= *"\(.*\)"/\1/p' server/pyproject.toml | head -n1)
-          echo "tag=$TAG version=$VERSION pubspec=$PUBSPEC pyproject=$PYPROJECT"
+          echo "tag=$TAG version=$VERSION prerelease=$PRERELEASE pubspec=$PUBSPEC pyproject=$PYPROJECT"
           # 三处必须一致：tag（对外）、客户端 pubspec、服务端 pyproject。
           # 不一致就直接失败，别发一个「版本号对不上」的包出去。
           # 客户端里的字面量（app_version.dart / Runner.rc）由 client/tool/sync_version.dart 从 pubspec 生成，
@@ -72,6 +86,7 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
 
   windows:
     name: 客户端 · Windows
@@ -163,6 +178,8 @@ jobs:
   docker:
     name: 服务端 · 构建并推送镜像（amd64 + arm64）
     needs: version
+    # 预发布不动 Docker Hub 的 latest：它是两份 compose 默认引用的 tag，只由正式版本推进
+    if: needs.version.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -196,6 +213,8 @@ jobs:
   server-image:
     name: 服务端 · 导出离线镜像包
     needs: [version, docker]
+    # 预发布不动 Docker Hub 的 latest：它是两份 compose 默认引用的 tag，只由正式版本推进
+    if: needs.version.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -244,6 +263,12 @@ jobs:
   release:
     name: GitHub Release
     needs: [version, windows, android, server-image]
+    # 预发布（tag 带 -rc.N）不构建服务端镜像，server-image 会被跳过：
+    # 客户端两侧成功、服务端那步不是失败，就照常发这个预发布 Release
+    if: >-
+      always() && needs.version.result == 'success' &&
+      needs.windows.result == 'success' && needs.android.result == 'success' &&
+      (needs.server-image.result == 'success' || needs.server-image.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -256,6 +281,7 @@ jobs:
           path: dist
           merge-multiple: true
       - uses: actions/download-artifact@v4
+        if: needs.server-image.result == 'success'
         with:
           name: server-image
           path: dist
@@ -294,5 +320,7 @@ jobs:
           tag_name: ${{ needs.version.outputs.tag }}
           name: ${{ needs.version.outputs.tag }}
           body_path: body.md
+          # 预发布标成 GitHub 的 prerelease：不会占住 releases/latest，README 里的下载链接仍指向正式版
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
           files: dist/*
           fail_on_unmatched_files: true
