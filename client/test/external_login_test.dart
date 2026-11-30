@@ -111,8 +111,9 @@ void main() {
       openBrowser: (uri) async {
         browser = uri;
         final callback = returnUri.replace(queryParameters: {'session': 'flow', 'completion': 'c' * 32});
+        // 204：浏览器不离开管理页，凭证只在后台交给客户端
         expect((await HttpOverrides.runWithHttpOverrides(
-          () => http.get(callback), _LoopbackHttpOverrides())).statusCode, 200);
+          () => http.get(callback), _LoopbackHttpOverrides())).statusCode, 204);
         return true;
       });
     final result = await flow.run('provider');

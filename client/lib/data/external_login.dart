@@ -192,13 +192,18 @@ class ExternalLoginFlow {
         returnUri = 'http://127.0.0.1:${listener.port}/oauth/complete';
         listener.listen((request) async {
           final valid = request.method == 'GET' && await _acceptReturn(request.uri);
-          request.response.statusCode = valid ? 200 : 404;
           request.response.headers.set('Cache-Control', 'no-store');
+          if (valid) {
+            // 204 让这次导航不生效：凭证已经收到，浏览器留在子账号管理页而不是停在空白页。
+            request.response.statusCode = HttpStatus.noContent;
+            await request.response.close();
+            await _focus();
+            return;
+          }
+          request.response.statusCode = HttpStatus.notFound;
           request.response.headers.contentType = ContentType.text;
-          // 浏览器保留子账号管理页；本机回环只向隐藏帧确认，不再展示完成说明。
-          if (!valid) request.response.write(appL10n.externalReturnInvalid);
+          request.response.write(appL10n.externalReturnInvalid);
           await request.response.close();
-          if (valid) await _focus();
         });
       }
       if (cancelled) return null;
